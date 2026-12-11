@@ -279,8 +279,8 @@
                     </div>
 
                     <div class="w-full pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs font-mono">
-                        <span class="text-zinc-400 uppercase">Ottave Tot. Stimate:</span>
-                        <span id="total-octaves-counter" class="font-bold text-amber-300">-</span>
+                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Ottava Globale</span>
+                        <span>Tot: <strong id="total-octaves-counter" class="text-amber-300">-</strong></span>
                     </div>
                 </div>
 
@@ -297,6 +297,8 @@
             <!-- Canvas Forma d'Onda / Barra di avanzamento -->
             <div class="relative w-full h-20 sm:h-24 bg-zinc-950 rounded-xl border border-zinc-800/90 overflow-hidden cursor-pointer group" id="waveform-container">
                 <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
+                <!-- Marcatori visivi delle Sezioni / Pezzi -->
+                <div id="section-markers-layer" class="absolute inset-0 pointer-events-none z-10"></div>
                 <!-- Indicatore visivo del Downbeat (Offset) -->
                 <div id="downbeat-marker" class="hidden absolute top-0 bottom-0 w-0.5 bg-amber-400 z-10 pointer-events-none shadow-[0_0_8px_rgba(251,191,36,0.9)]">
                     <span class="absolute top-1 left-1 bg-amber-500 text-zinc-950 text-[10px] font-black px-1 rounded">1</span>
@@ -343,6 +345,36 @@
                         <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
                         <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="0.85" class="w-20 sm:w-24">
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sezione 2B: Suddivisione Brano in Pezzi / Sezioni con Conteggio Ottave -->
+        <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
+                        <p class="text-xs text-zinc-400">Fai tap per segnare un nuovo pezzo e contare le sue ottave</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button id="btn-clear-sections" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-400 hover:text-white border border-zinc-700 transition">
+                        Cancella Pezzi
+                    </button>
+                    <button id="btn-add-section" type="button" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition flex items-center gap-2 select-none">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+                        <span>TAP: NUOVO PEZZO</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista orizzontale / griglia dei pezzi suddivisi -->
+            <div id="sections-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div class="col-span-full text-xs text-zinc-500 bg-zinc-950/60 border border-dashed border-zinc-800 rounded-xl px-4 py-3 text-center">
+                    Nessun pezzo suddiviso: premi <strong>TAP: NUOVO PEZZO</strong> (o tasto <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">S</kbd>) durante la riproduzione per dividere il brano.
                 </div>
             </div>
         </section>
@@ -450,6 +482,7 @@
     <footer class="border-t border-zinc-900 bg-zinc-950/60 py-3 px-4 text-center text-xs text-zinc-500">
         <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
             <span><kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">Spazio</kbd> Play / Pausa</span>
+            <span><kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">S</kbd> Nuovo Pezzo (Sezione)</span>
             <span><kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">D</kbd> Imposta "1" qui</span>
             <span><kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">T</kbd> Tap Tempo</span>
             <span><kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">M</kbd> Attiva/Disattiva Click</span>
@@ -479,6 +512,7 @@
             const octaveCard = document.getElementById('octave-card');
             const octaveNewBadge = document.getElementById('octave-new-badge');
             const phraseCounter = document.getElementById('phrase-counter');
+            const activeSectionLabel = document.getElementById('active-section-label');
             const totalOctavesCounter = document.getElementById('total-octaves-counter');
             const totalBeatsCounter = document.getElementById('total-beats-counter');
             const oneIndicator = document.getElementById('one-indicator');
@@ -488,7 +522,13 @@
             const sourceBadge = document.getElementById('source-badge');
             const statusDot = document.getElementById('status-dot');
 
-            // Elementi Modale & Integrazione Spotify
+            // Elementi Sezioni / Pezzi
+            const btnAddSection = document.getElementById('btn-add-section');
+            const btnClearSections = document.getElementById('btn-clear-sections');
+            const sectionsList = document.getElementById('sections-list');
+            const sectionMarkersLayer = document.getElementById('section-markers-layer');
+
+            // Elementi Modale & Connessione Spotify
             const btnOpenSpotify = document.getElementById('btn-open-spotify');
             const spotifyHeaderBtnText = document.getElementById('spotify-header-btn-text');
             const spotifyModal = document.getElementById('spotify-modal');
@@ -546,6 +586,8 @@
                 lastTriggeredTotalBeat: -1,
                 waveformPeaks: [],
                 tapTimes: [],
+                sections: [], // Array di { id, name, startTime }
+                lastRenderedActiveSectionId: null,
                 currentObjectUrl: null,
                 // Stato Spotify Connect
                 spotify: {
@@ -789,6 +831,7 @@
                     if (isDemo) {
                         setOffset(0);
                     }
+                    clearAllSections(true);
 
                     // Decodifica buffer per disegnare la forma d'onda
                     const arrayBuffer = await fileOrBlob.arrayBuffer();
@@ -877,16 +920,199 @@
                 const dur = getTrackDuration();
                 if (!dur || state.offsetSeconds <= 0) {
                     downbeatMarker.classList.add('hidden');
+                } else {
+                    const pct = (state.offsetSeconds / dur) * 100;
+                    if (pct >= 0 && pct <= 100) {
+                        downbeatMarker.style.left = `${pct}%`;
+                        downbeatMarker.classList.remove('hidden');
+                    } else {
+                        downbeatMarker.classList.add('hidden');
+                    }
+                }
+                renderSectionMarkersOnWaveform();
+            }
+
+            // --- Gestione Suddivisione Pezzi / Sezioni ---
+            function getSortedSections() {
+                return [...state.sections].sort((a, b) => a.startTime - b.startTime);
+            }
+
+            function getSectionBoundaries(sectionIndex, sortedSections) {
+                const dur = getTrackDuration();
+                const start = sortedSections[sectionIndex].startTime;
+                const end = sectionIndex < sortedSections.length - 1
+                    ? sortedSections[sectionIndex + 1].startTime
+                    : (dur > start ? dur : start);
+                return { start, end };
+            }
+
+            function computeSectionOctaves(startSec, endSec) {
+                const beatDuration = 60 / state.bpm;
+                const span = Math.max(0, endSec - startSec);
+                if (span <= 0.05) return 0;
+                return Math.max(1, Math.round((span / beatDuration) / 8 * 10) / 10);
+            }
+
+            function addSectionAtCurrentTime() {
+                if (!state.isLoaded) {
+                    showToast('Carica prima una traccia o avvia Spotify!');
                     return;
                 }
-                const pct = (state.offsetSeconds / dur) * 100;
-                if (pct >= 0 && pct <= 100) {
-                    downbeatMarker.style.left = `${pct}%`;
-                    downbeatMarker.classList.remove('hidden');
-                } else {
-                    downbeatMarker.classList.add('hidden');
+                const cur = getCurrentPlaybackTime();
+                const beatDuration = 60 / state.bpm;
+
+                // Aggancia al battito più vicino se si è già dopo il punto "1" per precisione ritmica
+                let snappedTime = cur;
+                if (cur >= state.offsetSeconds) {
+                    const beatsFromStart = Math.round((cur - state.offsetSeconds) / beatDuration);
+                    snappedTime = state.offsetSeconds + beatsFromStart * beatDuration;
                 }
+
+                // Evita duplicati troppo ravvicinati (< 0.5s)
+                if (state.sections.some(s => Math.abs(s.startTime - snappedTime) < 0.5)) {
+                    showToast('Esiste già un cambio pezzo in questo punto.');
+                    return;
+                }
+
+                const nextIndex = state.sections.length + 1;
+                state.sections.push({
+                    id: Date.now() + Math.random(),
+                    name: `Pezzo ${nextIndex}`,
+                    startTime: Math.max(0, snappedTime)
+                });
+
+                // Rinumera in ordine cronologico
+                const sorted = getSortedSections();
+                sorted.forEach((sec, idx) => {
+                    if (/^Pezzo \d+$/.test(sec.name)) {
+                        sec.name = `Pezzo ${idx + 1}`;
+                    }
+                });
+
+                state.lastTriggeredTotalBeat = -1;
+                renderSectionsUI();
+                renderSectionMarkersOnWaveform();
+                updateBeatDisplay();
+                showToast(`Nuovo pezzo segnato a ${formatTime(snappedTime)}`);
             }
+
+            function removeSectionById(id) {
+                state.sections = state.sections.filter(s => s.id !== id);
+                const sorted = getSortedSections();
+                sorted.forEach((sec, idx) => {
+                    if (/^Pezzo \d+$/.test(sec.name)) {
+                        sec.name = `Pezzo ${idx + 1}`;
+                    }
+                });
+                state.lastTriggeredTotalBeat = -1;
+                renderSectionsUI();
+                renderSectionMarkersOnWaveform();
+                updateBeatDisplay();
+            }
+
+            function clearAllSections(silent = false) {
+                state.sections = [];
+                state.lastRenderedActiveSectionId = null;
+                state.lastTriggeredTotalBeat = -1;
+                renderSectionsUI();
+                renderSectionMarkersOnWaveform();
+                if (!silent) showToast('Suddivisione pezzi azzerata.');
+            }
+
+            function renderSectionMarkersOnWaveform() {
+                sectionMarkersLayer.innerHTML = '';
+                const dur = getTrackDuration();
+                if (!dur || !state.sections.length) return;
+
+                const sorted = getSortedSections();
+                sorted.forEach((sec, idx) => {
+                    const pct = (sec.startTime / dur) * 100;
+                    if (pct < 0 || pct > 100) return;
+
+                    const line = document.createElement('div');
+                    line.className = 'absolute top-0 bottom-0 w-0.5 bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.9)]';
+                    line.style.left = `${pct}%`;
+
+                    const tag = document.createElement('span');
+                    tag.className = 'absolute bottom-1 left-1 bg-violet-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow whitespace-nowrap';
+                    tag.textContent = `P${idx + 1}`;
+                    line.appendChild(tag);
+
+                    sectionMarkersLayer.appendChild(line);
+                });
+            }
+
+            function renderSectionsUI(activeSectionId = null) {
+                const sorted = getSortedSections();
+                if (!sorted.length) {
+                    sectionsList.innerHTML = `
+                        <div class="col-span-full text-xs text-zinc-500 bg-zinc-950/60 border border-dashed border-zinc-800 rounded-xl px-4 py-3 text-center">
+                            Nessun pezzo suddiviso: premi <strong>TAP: NUOVO PEZZO</strong> (o tasto <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">S</kbd>) durante la riproduzione per dividere il brano.
+                        </div>
+                    `;
+                    return;
+                }
+
+                sectionsList.innerHTML = '';
+                sorted.forEach((sec, idx) => {
+                    const { start, end } = getSectionBoundaries(idx, sorted);
+                    const octavesCount = computeSectionOctaves(start, end);
+                    const isCurrent = sec.id === activeSectionId;
+
+                    const card = document.createElement('div');
+                    card.className = `rounded-xl p-3 border transition flex flex-col justify-between gap-2 cursor-pointer ${
+                        isCurrent
+                            ? 'bg-violet-500/20 border-violet-400 shadow-lg shadow-violet-500/15'
+                            : 'bg-zinc-950/80 border-zinc-800 hover:border-zinc-700'
+                    }`;
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <input type="text" value="${sec.name.replace(/"/g, '&quot;')}" aria-label="Nome pezzo"
+                                class="section-name-input bg-transparent font-bold text-xs sm:text-sm text-white focus:outline-none focus:border-b focus:border-violet-400 w-full truncate">
+                            <button type="button" title="Elimina pezzo" class="btn-del-sec text-zinc-500 hover:text-rose-400 p-1 rounded transition shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                        </div>
+                        <div class="flex items-baseline justify-between pt-1 border-t border-zinc-800/80">
+                            <span class="font-mono text-[11px] text-zinc-400">${formatTime(start)} → ${formatTime(end)}</span>
+                            <span class="font-mono text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
+                                ${octavesCount} ottave
+                            </span>
+                        </div>
+                    `;
+
+                    // Click sulla card per saltare all'inizio del pezzo
+                    card.addEventListener('click', async (e) => {
+                        if (e.target.closest('.btn-del-sec') || e.target.closest('.section-name-input')) return;
+                        if (state.mode === 'spotify') {
+                            state.spotify.anchorTrackSec = start;
+                            state.spotify.anchorPerfMs = performance.now();
+                            await spotifyApiFetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${Math.round(start * 1000)}`, { method: 'PUT' });
+                        } else {
+                            audioEl.currentTime = start;
+                        }
+                        state.lastTriggeredTotalBeat = -1;
+                        drawWaveform();
+                        updateBeatDisplay();
+                    });
+
+                    // Rinomina pezzo
+                    const nameInput = card.querySelector('.section-name-input');
+                    nameInput.addEventListener('change', (e) => {
+                        sec.name = e.target.value.trim() || `Pezzo ${idx + 1}`;
+                        updateBeatDisplay();
+                    });
+
+                    // Elimina pezzo
+                    card.querySelector('.btn-del-sec').addEventListener('click', () => removeSectionById(sec.id));
+
+                    sectionsList.appendChild(card);
+                });
+            }
+
+            btnAddSection.addEventListener('click', addSectionAtCurrentTime);
+            btnClearSections.addEventListener('click', () => clearAllSections(false));
 
             // Helper unificati per tempo corrente, durata e stato play (Locale o Spotify)
             function getCurrentPlaybackTime() {
@@ -945,7 +1171,33 @@
                 const safeElapsed = Math.max(0, elapsedFromDownbeat);
                 const totalBeatIndex = Math.floor(safeElapsed / beatDuration);
                 const beatInEight = (totalBeatIndex % 8) + 1; // 1 .. 8
-                const phraseNumber = Math.floor(totalBeatIndex / 8) + 1;
+                const globalPhraseNumber = Math.floor(totalBeatIndex / 8) + 1;
+
+                // Determina eventuale sezione attiva e ottava relativa al pezzo corrente
+                const sortedSections = getSortedSections();
+                let activeSection = null;
+                for (let i = sortedSections.length - 1; i >= 0; i--) {
+                    if (currentTime >= sortedSections[i].startTime - 0.03) {
+                        activeSection = sortedSections[i];
+                        break;
+                    }
+                }
+
+                let displayedOctaveNumber = globalPhraseNumber;
+                if (activeSection) {
+                    const secElapsed = Math.max(0, currentTime - activeSection.startTime);
+                    const secBeatIndex = Math.floor(secElapsed / beatDuration);
+                    displayedOctaveNumber = Math.floor(secBeatIndex / 8) + 1;
+                    activeSectionLabel.textContent = `${activeSection.name} (Glob #${globalPhraseNumber})`;
+                } else {
+                    activeSectionLabel.textContent = sortedSections.length ? 'Intro (Pre-Pezzi)' : 'Ottava Globale';
+                }
+
+                const activeSecId = activeSection ? activeSection.id : null;
+                if (activeSecId !== state.lastRenderedActiveSectionId) {
+                    state.lastRenderedActiveSectionId = activeSecId;
+                    renderSectionsUI(activeSecId);
+                }
 
                 // Se siamo passati a una nuova battuta
                 if (totalBeatIndex !== state.lastTriggeredTotalBeat) {
@@ -953,7 +1205,7 @@
 
                     // Aggiorna numero grande e ottava
                     bigBeatNumber.textContent = beatInEight;
-                    phraseCounter.textContent = phraseNumber;
+                    phraseCounter.textContent = displayedOctaveNumber;
                     totalBeatsCounter.textContent = totalBeatIndex + 1;
 
                     // Stile speciale sull'1 (scatto nuova ottava) vs 2-8
@@ -1171,6 +1423,9 @@
                 state.bpm = clamped;
                 bpmInput.value = clamped;
                 state.lastTriggeredTotalBeat = -1;
+                if (state.sections.length) {
+                    renderSectionsUI(state.lastRenderedActiveSectionId);
+                }
                 if (sourceText) {
                     bpmSourceLabel.textContent = sourceText;
                     bpmSourceLabel.className = 'text-xs font-semibold text-emerald-400';
@@ -1542,6 +1797,8 @@
                     if (state.isLoaded) {
                         !isCurrentlyPlaying() ? playAudio() : pauseAudio();
                     }
+                } else if (e.key.toLowerCase() === 's') {
+                    addSectionAtCurrentTime();
                 } else if (e.key.toLowerCase() === 'd') {
                     btnSetDownbeat.click();
                 } else if (e.key.toLowerCase() === 't') {
@@ -1837,6 +2094,7 @@
                         state.spotify.trackId = item.id;
                         state.lastTriggeredTotalBeat = -1;
                         setOffset(0);
+                        clearAllSections(true);
                         fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl);
                     }
 
