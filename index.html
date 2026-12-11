@@ -350,12 +350,15 @@
         </section>
 
         <!-- Sezione 2B: Suddivisione Brano in Pezzi / Sezioni con Conteggio Ottave -->
-        <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+        <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-violet-500 shrink-0"></span>
                     <div>
                         <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
+                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di ottave</p>
+                    </div>
+                </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button id="btn-auto-sections" type="button" title="Analizza automaticamente l'audio e rileva le sezioni del brano" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
@@ -372,7 +375,7 @@
             </div>
 
             <!-- Lista orizzontale / griglia dei pezzi suddivisi -->
-            <div id="sections-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div id="sections-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                 <div class="col-span-full text-xs text-zinc-500 bg-zinc-950/60 border border-dashed border-zinc-800 rounded-xl px-4 py-3 text-center">
                     Nessun pezzo suddiviso: premi <strong>TAP: NUOVO PEZZO</strong> (o tasto <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">S</kbd>) durante la riproduzione per dividere il brano.
                 </div>
@@ -968,7 +971,59 @@
                 const beatDuration = 60 / state.bpm;
                 const span = Math.max(0, endSec - startSec);
                 if (span <= 0.05) return 0;
-                return Math.max(1, Math.round((span / beatDuration) / 8 * 10) / 10);
+                return Math.max(0.5, Math.round((span / beatDuration) / 8 * 2) / 2);
+            }
+
+            // Modifica la durata di una sezione impostando un nuovo numero di ottave
+            // e ricalcola di conseguenza i confini delle sezioni successive
+            function updateSectionOctaves(sectionIndex, newOctaves) {
+                const parsedOctaves = parseFloat(newOctaves);
+                if (isNaN(parsedOctaves) || parsedOctaves < 0.5) return;
+
+                const effectiveSections = getEffectiveSections();
+                if (sectionIndex < 0 || sectionIndex >= effectiveSections.length) return;
+
+                const beatDuration = 60 / state.bpm;
+                const octaveDuration = beatDuration * 8;
+                const totalDur = getTrackDuration();
+                const { start, end: oldEnd } = getSectionBoundaries(sectionIndex, effectiveSections);
+
+                let newEnd = start + parsedOctaves * octaveDuration;
+                if (totalDur > 0 && newEnd > totalDur) {
+                    newEnd = totalDur;
+                }
+
+                // Se non esiste una sezione successiva, creiamo il marcatore di fine pezzo (inizio pezzo successivo)
+                if (sectionIndex === effectiveSections.length - 1) {
+                    if (totalDur > 0 && newEnd >= totalDur - 0.1) {
+                        showToast('Questo pezzo arriva già fino alla fine del brano.');
+                        renderSectionsUI(state.lastRenderedActiveSectionId);
+                        return;
+                    }
+                    const nextNum = effectiveSections.length + 1;
+                    state.sections.push({
+                        id: Date.now() + Math.random(),
+                        name: `Pezzo ${nextNum}`,
+                        startTime: newEnd
+                    });
+                } else {
+                    // Sposta il marcatore della sezione successiva e trasla in avanti/indietro le sezioni seguenti
+                    // per preservare il numero di ottave anche dei pezzi successivi
+                    const delta = newEnd - oldEnd;
+                    for (let i = sectionIndex + 1; i < effectiveSections.length; i++) {
+                        const targetSec = state.sections.find(s => s.id === effectiveSections[i].id);
+                        if (targetSec) {
+                            const maxLimit = totalDur > 0 ? Math.max(start + 0.5, totalDur - 0.5) : Infinity;
+                            targetSec.startTime = Math.min(maxLimit, Math.max(start + 0.5, targetSec.startTime + delta));
+                        }
+                    }
+                }
+
+                state.lastTriggeredTotalBeat = -1;
+                renderSectionsUI(state.lastRenderedActiveSectionId);
+                renderSectionMarkersOnWaveform();
+                updateBeatDisplay();
+                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} ottave`);
             }
 
             function addSectionAtCurrentTime() {
@@ -1055,7 +1110,7 @@
 
                     const tag = document.createElement('span');
                     tag.className = 'absolute bottom-1 left-1 bg-violet-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow whitespace-nowrap';
-                    tag.textContent = `P${idx + 2}`;
+                    tag.textContent = sec.name;
                     line.appendChild(tag);
 
                     sectionMarkersLayer.appendChild(line);
@@ -1080,38 +1135,42 @@
                     const isCurrent = sec.id === activeSectionId;
 
                     const card = document.createElement('div');
-                    card.className = `rounded-xl p-3 border transition flex flex-col justify-between gap-2 cursor-pointer ${
+                    card.className = `min-w-0 rounded-xl p-3.5 border transition flex flex-col justify-between gap-3 cursor-pointer ${
                         isCurrent
                             ? 'bg-violet-500/20 border-violet-400 shadow-lg shadow-violet-500/15'
-                            : 'bg-zinc-950/80 border-zinc-800 hover:border-zinc-700'
+                            : 'bg-zinc-950/85 border-zinc-800 hover:border-zinc-700'
                     }`;
 
                     const headerHtml = sec.isImplicitStart
-                        ? `<div class="flex items-center justify-between gap-2">
+                        ? `<div class="flex items-center justify-between gap-2 min-w-0">
                                <span class="font-bold text-xs sm:text-sm text-amber-300 truncate">${sec.name}</span>
-                               <span class="text-[10px] font-mono text-zinc-500 shrink-0">0 → 1° Tap</span>
+                               <span class="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/25 text-[10px] font-mono text-amber-300/90 shrink-0">Inizio</span>
                            </div>`
-                        : `<div class="flex items-center justify-between gap-2">
+                        : `<div class="flex items-center justify-between gap-2 min-w-0">
                                <input type="text" value="${sec.name.replace(/"/g, '&quot;')}" aria-label="Nome pezzo"
-                                   class="section-name-input bg-transparent font-bold text-xs sm:text-sm text-white focus:outline-none focus:border-b focus:border-violet-400 w-full truncate">
+                                   class="section-name-input min-w-0 flex-1 bg-transparent font-bold text-xs sm:text-sm text-white focus:outline-none focus:border-b focus:border-violet-400 truncate">
                                <button type="button" title="Elimina pezzo" class="btn-del-sec text-zinc-500 hover:text-rose-400 p-1 rounded transition shrink-0">
-                                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                                </button>
                            </div>`;
 
                     card.innerHTML = `
                         ${headerHtml}
-                        <div class="flex items-baseline justify-between pt-1 border-t border-zinc-800/80">
-                            <span class="font-mono text-[11px] text-zinc-400">${formatTime(start)} → ${formatTime(end)}</span>
-                            <span class="font-mono text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
-                                ${octavesCount} ottave
-                            </span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+                            <span class="font-mono text-xs text-zinc-400 whitespace-nowrap">${formatTime(start)} → ${formatTime(end)}</span>
+                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di ottave del pezzo">
+                                <button type="button" class="btn-oct-minus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">-</button>
+                                <input type="number" step="0.5" min="0.5" max="200" value="${octavesCount}" aria-label="Numero ottave"
+                                    class="input-oct-count w-11 text-center bg-transparent font-mono text-xs font-black text-amber-400 focus:outline-none">
+                                <button type="button" class="btn-oct-plus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">+</button>
+                                <span class="text-[10px] font-mono font-semibold text-amber-300/80 pl-0.5 pr-1">ott</span>
+                            </div>
                         </div>
                     `;
 
-                    // Click sulla card per saltare all'inizio del pezzo
+                    // Click sulla card per saltare all'inizio del pezzo (escludendo i controlli di editing)
                     card.addEventListener('click', async (e) => {
-                        if (e.target.closest('.btn-del-sec') || e.target.closest('.section-name-input')) return;
+                        if (e.target.closest('.btn-del-sec') || e.target.closest('.section-name-input') || e.target.closest('.section-octaves-editor')) return;
                         if (state.mode === 'spotify') {
                             state.spotify.anchorTrackSec = start;
                             state.spotify.anchorPerfMs = performance.now();
@@ -1124,10 +1183,27 @@
                         updateBeatDisplay();
                     });
 
+                    // Listener per modifica numero di ottave (pulsanti - / + e input numerico)
+                    const octInput = card.querySelector('.input-oct-count');
+                    card.querySelector('.btn-oct-minus').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const nextVal = Math.max(0.5, Math.round((octavesCount - 1) * 2) / 2);
+                        updateSectionOctaves(idx, nextVal === octavesCount ? Math.max(0.5, octavesCount - 0.5) : nextVal);
+                    });
+                    card.querySelector('.btn-oct-plus').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        updateSectionOctaves(idx, Math.round((octavesCount + 1) * 2) / 2);
+                    });
+                    octInput.addEventListener('change', (e) => {
+                        e.stopPropagation();
+                        updateSectionOctaves(idx, e.target.value);
+                    });
+
                     if (!sec.isImplicitStart) {
                         const nameInput = card.querySelector('.section-name-input');
                         nameInput.addEventListener('change', (e) => {
                             sec.name = e.target.value.trim() || `Pezzo ${idx + 1}`;
+                            renderSectionMarkersOnWaveform();
                             updateBeatDisplay();
                         });
                         card.querySelector('.btn-del-sec').addEventListener('click', () => removeSectionById(sec.id));
