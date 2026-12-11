@@ -217,7 +217,7 @@
             <!-- Bagliore ambientale dinamico -->
             <div id="ambient-glow" class="absolute inset-0 opacity-0 transition-opacity duration-150 pointer-events-none bg-radial from-rose-500/20 via-transparent to-transparent"></div>
 
-            <!-- Barra superiore info traccia & Battute Totali -->
+            <!-- Barra superiore info traccia & Tempi Totali -->
             <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-5 z-10">
                 <div class="flex items-center gap-2 bg-zinc-900/90 border border-zinc-800 px-3.5 py-1.5 rounded-full max-w-full">
                     <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-600 shrink-0"></span>
@@ -227,19 +227,19 @@
 
                 <div class="flex items-center gap-2">
                     <div class="bg-zinc-900/90 border border-zinc-800 px-3.5 py-1.5 rounded-full flex items-center gap-2">
-                        <span class="text-xs text-zinc-400 uppercase tracking-wider font-semibold">Battute Tot:</span>
+                        <span class="text-xs text-zinc-400 uppercase tracking-wider font-semibold">Tempi Tot:</span>
                         <span id="total-beats-counter" class="font-mono font-bold text-sm text-zinc-200">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Area Centrale Principale: Affiancamento BATTUTA (1-8) e OTTAVA -->
+            <!-- Area Centrale Principale: Affiancamento TEMPO (1-8) e BATTUTA -->
             <div class="w-full max-w-3xl my-1 sm:my-3 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-stretch select-none z-10">
                 
-                <!-- Colonna Principale: BATTUTA (1-8) -->
+                <!-- Colonna Principale: TEMPO (1-8) -->
                 <div class="sm:col-span-7 bg-zinc-950/65 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-between relative">
                     <div class="w-full flex items-center justify-between">
-                        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-zinc-400">Battuta</span>
+                        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-zinc-400">Tempo</span>
                         <div id="beat-badge" class="h-6 flex items-center justify-end">
                             <span id="one-indicator" class="hidden px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400 text-[11px] font-extrabold uppercase tracking-wider">
                                 ★ INIZIO (UNO) ★
@@ -259,11 +259,11 @@
                     </div>
                 </div>
 
-                <!-- Colonna Evidenziata: OTTAVA CORRENTE -->
+                <!-- Colonna Evidenziata: BATTUTA CORRENTE -->
                 <div id="octave-card" role="button" tabindex="0" title="Clicca o tocca qui per segnare un nuovo pezzo" class="sm:col-span-5 cursor-pointer hover:border-amber-400/80 active:scale-[0.98] bg-gradient-to-b from-amber-500/15 via-zinc-900/90 to-zinc-950/90 border-2 border-amber-500/40 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-between shadow-xl transition-all duration-150">
                     <div class="w-full flex items-center justify-between">
                         <span class="px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-black uppercase tracking-[0.2em]">
-                            OTTAVA
+                            BATTUTA
                         </span>
                         <span id="octave-new-badge" class="opacity-0 transition-opacity duration-200 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
                             NUOVA!
@@ -278,7 +278,7 @@
                     </div>
 
                     <div class="w-full pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs font-mono">
-                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Ottava Globale</span>
+                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Battuta Globale</span>
                         <span>Tot: <strong id="total-octaves-counter" class="text-amber-300">-</strong></span>
                     </div>
                 </div>
@@ -348,14 +348,17 @@
             </div>
         </section>
 
-        <!-- Sezione 2B: Suddivisione Brano in Pezzi / Sezioni con Conteggio Ottave -->
+        <!-- Sezione 2B: Suddivisione Brano in Pezzi / Sezioni con Conteggio Battute -->
         <section class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
                     <span class="w-2.5 h-2.5 rounded-full bg-violet-500 shrink-0"></span>
                     <div>
-                        <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
-                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di ottave</p>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
+                            <span id="saved-structure-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Salvata</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di battute (salvataggio automatico)</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -366,6 +369,10 @@
                     <button id="btn-auto-sections" type="button" title="Analizza automaticamente l'audio e rileva le sezioni del brano" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
                         <span>Rileva Parti Auto</span>
+                    </button>
+                    <button id="btn-save-structure" type="button" title="Salva BPM, punto 1 e pezzi per questo brano" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-xs font-bold text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                        <span>Salva Struttura</span>
                     </button>
                     <button id="btn-clear-sections" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-400 hover:text-white border border-zinc-700 transition">
                         Cancella Pezzi
@@ -502,7 +509,8 @@
         /**
          * ContaBattute 8 - Motore Audio & Sincronizzazione Ritmica
          * Gestisce riproduzione, generazione traccia demo, analisi forma d'onda,
-         * calcolo preciso del conteggio da 1 a 8 e sintesi del click metronomico.
+         * calcolo preciso del conteggio da 1 a 8, sintesi del click metronomico
+         * e salvataggio/ripristino delle strutture dei brani.
          */
         document.addEventListener('DOMContentLoaded', () => {
             // --- Riferimenti DOM ---
@@ -533,6 +541,8 @@
             const liveDetectDot = document.getElementById('live-detect-dot');
             const liveDetectText = document.getElementById('live-detect-text');
             const btnAutoSections = document.getElementById('btn-auto-sections');
+            const btnSaveStructure = document.getElementById('btn-save-structure');
+            const savedStructureBadge = document.getElementById('saved-structure-badge');
             const btnAddSection = document.getElementById('btn-add-section');
             const btnClearSections = document.getElementById('btn-clear-sections');
             const sectionsList = document.getElementById('sections-list');
@@ -589,6 +599,7 @@
             let state = {
                 mode: 'local', // 'local' | 'spotify'
                 isLoaded: false,
+                currentTrackKey: null,
                 bpm: 120,
                 offsetSeconds: 0, // Punto di inizio della prima battuta ("1") in secondi
                 clickEnabled: false,
@@ -647,6 +658,109 @@
                 }
                 return audioCtx;
             }
+
+            // =========================================================================
+            // SALVATAGGIO & RIPRISTINO AUTOMATICO STRUTTURA BRANO (localStorage)
+            // =========================================================================
+            const STRUCTURES_STORAGE_KEY = 'cb8_song_structures_v1';
+
+            function getAllSavedStructures() {
+                try {
+                    const raw = localStorage.getItem(STRUCTURES_STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function buildTrackStorageKey(mode, identifier, titleFallback = '') {
+                const rawKey = identifier || titleFallback || '';
+                const normalized = rawKey.trim().toLowerCase().replace(/\s+/g, ' ');
+                if (!normalized || normalized === 'nessuna traccia caricata') return null;
+                return `${mode}:${normalized}`;
+            }
+
+            function saveCurrentSongStructure(silent = true) {
+                if (!state.isLoaded || !state.currentTrackKey) {
+                    if (!silent) showToast('Nessun brano attivo da salvare.');
+                    return false;
+                }
+
+                try {
+                    const all = getAllSavedStructures();
+                    all[state.currentTrackKey] = {
+                        title: trackTitle.textContent,
+                        bpm: state.bpm,
+                        offsetSeconds: state.offsetSeconds,
+                        sections: state.sections.map(s => ({
+                            id: s.id,
+                            name: s.name,
+                            startTime: s.startTime
+                        })),
+                        updatedAt: Date.now()
+                    };
+                    localStorage.setItem(STRUCTURES_STORAGE_KEY, JSON.stringify(all));
+                    savedStructureBadge.classList.remove('hidden');
+                    if (!silent) {
+                        showToast(`Struttura salvata (${state.bpm} BPM, ${state.sections.length ? state.sections.length + 1 : 1} parti)!`);
+                    }
+                    return true;
+                } catch (e) {
+                    console.warn('Impossibile salvare la struttura:', e);
+                    if (!silent) showToast('Errore nel salvataggio della struttura.');
+                    return false;
+                }
+            }
+
+            function loadSavedSongStructure(trackKey) {
+                state.currentTrackKey = trackKey;
+                savedStructureBadge.classList.add('hidden');
+                if (!trackKey) return false;
+
+                const all = getAllSavedStructures();
+                const saved = all[trackKey];
+                if (!saved) return false;
+
+                if (typeof saved.bpm === 'number' && saved.bpm >= 30 && saved.bpm <= 300) {
+                    setBpm(saved.bpm, 'Struttura Salvata', true);
+                }
+                if (typeof saved.offsetSeconds === 'number' && saved.offsetSeconds >= 0) {
+                    setOffset(saved.offsetSeconds, true);
+                }
+                if (Array.isArray(saved.sections)) {
+                    state.sections = saved.sections.map((s, idx) => ({
+                        id: s.id || (Date.now() + Math.random() + idx),
+                        name: s.name || `Pezzo ${idx + 2}`,
+                        startTime: Number(s.startTime) || 0
+                    }));
+                } else {
+                    state.sections = [];
+                }
+
+                state.lastRenderedActiveSectionId = null;
+                state.lastTriggeredTotalBeat = -1;
+                savedStructureBadge.classList.remove('hidden');
+                renderSectionsUI();
+                renderSectionMarkersOnWaveform();
+                updateDownbeatMarker();
+                updateBeatDisplay();
+                showToast(`Ripristinata struttura salvata (${state.bpm} BPM, ${state.sections.length ? state.sections.length + 1 : 1} parti)`);
+                return true;
+            }
+
+            function deleteSavedSongStructure(trackKey) {
+                if (!trackKey) return;
+                try {
+                    const all = getAllSavedStructures();
+                    if (all[trackKey]) {
+                        delete all[trackKey];
+                        localStorage.setItem(STRUCTURES_STORAGE_KEY, JSON.stringify(all));
+                    }
+                    savedStructureBadge.classList.add('hidden');
+                } catch (e) {}
+            }
+
+            btnSaveStructure.addEventListener('click', () => saveCurrentSongStructure(false));
 
             // --- Inizializzazione UI: 8 Indicatori di Battuta ---
             const beatDots = [];
@@ -721,7 +835,7 @@
             // --- Generazione Traccia Demo Integrata (WAV sintetica con beat chiaro a 8 tempi) ---
             function generateAndLoadDemoTrack() {
                 const demoBpm = parseFloat(bpmInput.value) || 120;
-                setBpm(demoBpm);
+                setBpm(demoBpm, null, true);
                 showToast(`Generazione traccia demo a ${demoBpm} BPM...`);
 
                 const sampleRate = 44100;
@@ -854,10 +968,8 @@
                     state.isLoaded = true;
                     state.lastTriggeredTotalBeat = -1;
 
-                    if (isDemo) {
-                        setOffset(0);
-                    }
-                    clearAllSections(true);
+                    setOffset(0, true);
+                    clearAllSections(true, false);
 
                     // Decodifica buffer per disegnare la forma d'onda
                     const arrayBuffer = await fileOrBlob.arrayBuffer();
@@ -865,12 +977,17 @@
                     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
                     state.decodedAudioBuffer = audioBuffer;
                     extractWaveformPeaks(audioBuffer);
+
+                    // Verifica se esiste una struttura salvata in precedenza per questo file
+                    const trackKey = buildTrackStorageKey('local', `${fileName}_${fileOrBlob.size || ''}`, fileName);
+                    const restored = loadSavedSongStructure(trackKey);
+
                     drawWaveform();
                     updateDownbeatMarker();
 
                     if (isDemo) {
                         playAudio();
-                    } else {
+                    } else if (!restored) {
                         showToast(`Caricato: ${fileName}`);
                     }
                 } catch (err) {
@@ -1029,7 +1146,7 @@
                     });
                 } else {
                     // Sposta il marcatore della sezione successiva e trasla in avanti/indietro le sezioni seguenti
-                    // per preservare il numero di ottave anche dei pezzi successivi
+                    // per preservare il numero di battute anche dei pezzi successivi
                     const delta = newEnd - oldEnd;
                     for (let i = sectionIndex + 1; i < effectiveSections.length; i++) {
                         const targetSec = state.sections.find(s => s.id === effectiveSections[i].id);
@@ -1044,7 +1161,8 @@
                 renderSectionsUI(state.lastRenderedActiveSectionId);
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
-                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} ottave`);
+                saveCurrentSongStructure(true);
+                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} battute`);
             }
 
             function addSectionAtCurrentTime() {
@@ -1089,6 +1207,7 @@
                 renderSectionsUI();
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
+                saveCurrentSongStructure(true);
                 showToast(`Fine Pezzo ${pieceNumber - 1} / Inizio Pezzo ${pieceNumber} a ${formatTime(snappedTime)}`);
             }
 
@@ -1104,15 +1223,23 @@
                 renderSectionsUI();
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
+                if (state.sections.length > 0) {
+                    saveCurrentSongStructure(true);
+                } else {
+                    deleteSavedSongStructure(state.currentTrackKey);
+                }
             }
 
-            function clearAllSections(silent = false) {
+            function clearAllSections(silent = false, deleteStorage = true) {
                 state.sections = [];
                 state.lastRenderedActiveSectionId = null;
                 state.lastTriggeredTotalBeat = -1;
                 renderSectionsUI();
                 renderSectionMarkersOnWaveform();
-                if (!silent) showToast('Suddivisione pezzi azzerata.');
+                if (deleteStorage) {
+                    deleteSavedSongStructure(state.currentTrackKey);
+                }
+                if (!silent) showToast('Suddivisione pezzi azzerata e struttura rimossa.');
             }
 
             function renderSectionMarkersOnWaveform() {
@@ -1179,12 +1306,12 @@
                         ${headerHtml}
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
                             <span class="font-mono text-xs text-zinc-400 whitespace-nowrap">${formatTime(start)} → ${formatTime(end)}</span>
-                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di ottave del pezzo">
+                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di battute del pezzo">
                                 <button type="button" class="btn-oct-minus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">-</button>
-                                <input type="number" step="0.5" min="0.5" max="200" value="${octavesCount}" aria-label="Numero ottave"
+                                <input type="number" step="0.5" min="0.5" max="200" value="${octavesCount}" aria-label="Numero battute"
                                     class="input-oct-count w-11 text-center bg-transparent font-mono text-xs font-black text-amber-400 focus:outline-none">
                                 <button type="button" class="btn-oct-plus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">+</button>
-                                <span class="text-[10px] font-mono font-semibold text-amber-300/80 pl-0.5 pr-1">ott</span>
+                                <span class="text-[10px] font-mono font-semibold text-amber-300/80 pl-0.5 pr-1">bat</span>
                             </div>
                         </div>
                     `;
@@ -1226,6 +1353,7 @@
                             sec.name = e.target.value.trim() || `Pezzo ${idx + 1}`;
                             renderSectionMarkersOnWaveform();
                             updateBeatDisplay();
+                            saveCurrentSongStructure(true);
                         });
                         card.querySelector('.btn-del-sec').addEventListener('click', () => removeSectionById(sec.id));
                     }
@@ -1261,9 +1389,9 @@
                     return;
                 }
 
-                // Modalità Spotify: suddivisione regolare strutturale ogni 4 ottave (32 tempi)
+                // Modalità Spotify: suddivisione regolare strutturale ogni 4 battute (32 tempi)
                 if (state.mode === 'spotify' || !state.decodedAudioBuffer) {
-                    clearAllSections(true);
+                    clearAllSections(true, false);
                     const totalOctaves = Math.floor((totalDur - baseStart) / octaveDuration);
                     const stepOctaves = totalOctaves >= 12 ? 4 : 2;
                     let idx = 2;
@@ -1278,11 +1406,12 @@
                     renderSectionsUI();
                     renderSectionMarkersOnWaveform();
                     updateBeatDisplay();
-                    showToast(`Create ${state.sections.length + 1} parti regolari da ${stepOctaves} ottave (Spotify).`);
+                    saveCurrentSongStructure(true);
+                    showToast(`Create ${state.sections.length + 1} parti regolari da ${stepOctaves} battute (Spotify).`);
                     return;
                 }
 
-                // Analisi acustica reale per file audio caricati (RMS + banda basse/alte su finestre di 1 ottava)
+                // Analisi acustica reale per file audio caricati (RMS + banda basse/alte su finestre di 1 battuta)
                 const buffer = state.decodedAudioBuffer;
                 const sr = buffer.sampleRate;
                 const channel = buffer.getChannelData(0);
@@ -1381,7 +1510,7 @@
                 }
 
                 // 3. Popola le sezioni con etichette musicali intelligenti (Intro, Ritornello, Strofa, Bridge, Outro)
-                clearAllSections(true);
+                clearAllSections(true, false);
                 let chorusCount = 0;
                 let verseCount = 0;
 
@@ -1411,6 +1540,7 @@
                 renderSectionsUI();
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
+                saveCurrentSongStructure(true);
                 showToast(`Rilevate ${state.sections.length + 1} parti musicali automaticamente!`);
             }
 
@@ -1563,6 +1693,7 @@
                                     state.liveDetect.lastSplitOctave = octaveIndex;
                                     renderSectionsUI();
                                     renderSectionMarkersOnWaveform();
+                                    saveCurrentSongStructure(true);
                                     showToast(`Rilevato cambio Live: ${tag}`);
                                 }
                             }
@@ -1682,7 +1813,7 @@
                         ? 'Pezzo 1 (Inizio)'
                         : `${activeSection.name} (Glob #${globalPhraseNumber})`;
                 } else {
-                    activeSectionLabel.textContent = 'Ottava Globale';
+                    activeSectionLabel.textContent = 'Battuta Globale';
                 }
 
                 const activeSecId = activeSection ? activeSection.id : null;
@@ -1910,13 +2041,14 @@
             });
 
             // --- Gestione BPM & Tap Tempo ---
-            function setBpm(newBpm, sourceText = null) {
+            function setBpm(newBpm, sourceText = null, skipAutoSave = false) {
                 const clamped = Math.max(30, Math.min(300, Math.round(newBpm * 10) / 10));
                 state.bpm = clamped;
                 bpmInput.value = clamped;
                 state.lastTriggeredTotalBeat = -1;
                 if (state.sections.length) {
                     renderSectionsUI(state.lastRenderedActiveSectionId);
+                    if (!skipAutoSave) saveCurrentSongStructure(true);
                 }
                 if (sourceText) {
                     bpmSourceLabel.textContent = sourceText;
@@ -2190,12 +2322,15 @@
             });
 
             // --- Gestione Offset (Downbeat / Punto di partenza dell'1) ---
-            function setOffset(seconds) {
+            function setOffset(seconds, skipAutoSave = false) {
                 state.offsetSeconds = Math.max(0, Math.round(seconds * 1000) / 1000);
                 offsetDisplay.textContent = `${state.offsetSeconds.toFixed(2)}s`;
                 state.lastTriggeredTotalBeat = -1;
                 updateDownbeatMarker();
                 updateBeatDisplay();
+                if (!skipAutoSave && state.sections.length) {
+                    saveCurrentSongStructure(true);
+                }
             }
 
             btnSetDownbeat.addEventListener('click', () => {
@@ -2205,7 +2340,7 @@
                 }
                 const cur = getCurrentPlaybackTime();
                 setOffset(cur);
-                showToast(`Inizio ottava ("1") impostato a ${state.offsetSeconds.toFixed(2)}s`);
+                showToast(`Inizio battuta ("1") impostato a ${state.offsetSeconds.toFixed(2)}s`);
             });
 
             btnResetOffset.addEventListener('click', () => {
@@ -2479,22 +2614,24 @@
                 }
             }
 
-            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc, previewUrl) {
-                let bpmFound = false;
+            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc, previewUrl, skipBpmLookup = false) {
+                let bpmFound = skipBpmLookup;
 
                 // 1. Prova prima dall'endpoint ufficiale Spotify (funziona per app con permessi estesi)
-                try {
-                    const featRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-features/${trackId}`);
-                    if (featRes && featRes.ok) {
-                        const feat = await featRes.json();
-                        if (feat.tempo && feat.tempo > 30) {
-                            setBpm(Math.round(feat.tempo * 10) / 10, 'Spotify API');
-                            showToast(`BPM rilevati: ${state.bpm}`);
-                            bpmFound = true;
+                if (!bpmFound) {
+                    try {
+                        const featRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-features/${trackId}`);
+                        if (featRes && featRes.ok) {
+                            const feat = await featRes.json();
+                            if (feat.tempo && feat.tempo > 30) {
+                                setBpm(Math.round(feat.tempo * 10) / 10, 'Spotify API');
+                                showToast(`BPM rilevati: ${state.bpm}`);
+                                bpmFound = true;
+                            }
                         }
+                    } catch (e) {
+                        // Ignora silenziosamente il 403 delle nuove app Spotify e passa al DB pubblico
                     }
-                } catch (e) {
-                    // Ignora silenziosamente il 403 delle nuove app Spotify e passa al DB pubblico
                 }
 
                 // 2. Fallback automatico su Database Pubblico + Analisi Audio Preview
@@ -2585,9 +2722,12 @@
                     if (state.spotify.trackId !== item.id) {
                         state.spotify.trackId = item.id;
                         state.lastTriggeredTotalBeat = -1;
-                        setOffset(0);
-                        clearAllSections(true);
-                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl);
+                        setOffset(0, true);
+                        clearAllSections(true, false);
+
+                        const trackKey = buildTrackStorageKey('spotify', item.id, `${item.name} — ${artists}`);
+                        const restored = loadSavedSongStructure(trackKey);
+                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl, restored);
                     }
 
                     // Calcolo posizione sincronizzata compensando la latenza di rete
