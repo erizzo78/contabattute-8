@@ -385,6 +385,9 @@
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                         <span>Auto BPM</span>
                     </button>
+                    <button id="btn-web-bpm" title="Cerca su Tunebat in una nuova scheda" class="py-3 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 border border-zinc-700 text-zinc-400 hover:text-white font-bold text-xs transition flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                    </button>
                 </div>
             </div>
 
@@ -522,6 +525,7 @@
             const bpmSourceLabel = document.getElementById('bpm-source-label');
             const btnTapTempo = document.getElementById('btn-tap-tempo');
             const btnLookupBpm = document.getElementById('btn-lookup-bpm');
+            const btnWebBpm = document.getElementById('btn-web-bpm');
             const btnSetDownbeat = document.getElementById('btn-set-downbeat');
             const btnResetOffset = document.getElementById('btn-reset-offset');
             const offsetDisplay = document.getElementById('offset-display');
@@ -554,6 +558,7 @@
                     trackName: '',
                     artistName: '',
                     isrc: null,
+                    previewUrl: null,
                     durationSec: 0,
                     anchorTrackSec: 0,
                     anchorPerfMs: 0,
@@ -1211,7 +1216,7 @@
             btnTapTempo.addEventListener('click', handleTapTempo);
 
             // =========================================================================
-            // RICERCA AUTOMATICA BPM SU DATABASE PUBBLICI (Deezer API & MusicBrainz)
+            // RICERCA AUTOMATICA BPM (Database Pubblici + Analisi Audio Preview)
             // =========================================================================
             function fetchDeezerJsonp(url) {
                 return new Promise((resolve) => {
@@ -1220,11 +1225,11 @@
                     const timeout = setTimeout(() => {
                         cleanup();
                         resolve(null);
-                    }, 5000);
+                    }, 5500);
 
                     function cleanup() {
                         clearTimeout(timeout);
-                        delete window[callbackName];
+                        try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
                         if (script.parentNode) script.parentNode.removeChild(script);
                     }
 
@@ -1243,7 +1248,78 @@
                 });
             }
 
-            async function lookupPublicBpmDatabase(trackName, artistName, isrc = null, silent = false) {
+            // Rilevamento BPM reale analizzando i picchi ritmici dell'anteprima audio (30s)
+            async function detectBpmFromPreviewAudio(previewUrl) {
+                if (!previewUrl) return null;
+                try {
+                    const res = await fetch(previewUrl);
+                    if (!res.ok) return null;
+                    const arrayBuffer = await res.arrayBuffer();
+                    const ctx = getAudioContext();
+                    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+
+                    // Downsampling a 11025 Hz per analisi veloce ed efficiente
+                    const rawData = audioBuffer.getChannelData(0);
+                    const step = Math.max(1, Math.floor(audioBuffer.sampleRate / 11025));
+                    const effectiveRate = audioBuffer.sampleRate / step;
+                    const samples = new Float32Array(Math.floor(rawData.length / step));
+
+                    // Filtro passa-basso semplice per isolare cassa/basso
+                    let lp = 0;
+                    const alpha = 0.15;
+                    for (let i = 0; i < samples.length; i++) {
+                        lp = lp + alpha * (rawData[i * step] - lp);
+                        samples[i] = Math.abs(lp);
+                    }
+
+                    // Calcolo inviluppo energia a finestre di ~23ms
+                    const winSize = Math.floor(effectiveRate * 0.023);
+                    const envLen = Math.floor(samples.length / winSize);
+                    const envelope = new Float32Array(envLen);
+                    for (let i = 0; i < envLen; i++) {
+                        let sum = 0;
+                        const base = i * winSize;
+                        for (let j = 0; j < winSize; j++) sum += samples[base + j];
+                        envelope[i] = sum / winSize;
+                    }
+
+                    // Derivata positiva (onset detection)
+                    const onsets = new Float32Array(envLen);
+                    for (let i = 1; i < envLen; i++) {
+                        onsets[i] = Math.max(0, envelope[i] - envelope[i - 1]);
+                    }
+
+                    // Autocorrelazione tra 70 BPM e 175 BPM
+                    const envRate = effectiveRate / winSize;
+                    const minLag = Math.floor((60 / 175) * envRate);
+                    const maxLag = Math.ceil((60 / 70) * envRate);
+                    let bestLag = 0;
+                    let bestCorr = -1;
+
+                    for (let lag = minLag; lag <= maxLag; lag++) {
+                        let corr = 0;
+                        for (let i = 0; i < envLen - lag; i++) {
+                            corr += onsets[i] * onsets[i + lag];
+                        }
+                        if (corr > bestCorr) {
+                            bestCorr = corr;
+                            bestLag = lag;
+                        }
+                    }
+
+                    if (bestLag > 0) {
+                        let bpm = 60 / (bestLag / envRate);
+                        while (bpm < 75) bpm *= 2;
+                        while (bpm > 170) bpm /= 2;
+                        return Math.round(bpm * 2) / 2;
+                    }
+                } catch (err) {
+                    console.warn('Analisi audio preview non riuscita:', err);
+                }
+                return null;
+            }
+
+            async function lookupPublicBpmDatabase(trackName, artistName, isrc = null, spotifyPreviewUrl = null, silent = false) {
                 if (!trackName) {
                     if (!silent) showToast('Nessun brano attivo da cercare.');
                     return false;
@@ -1252,96 +1328,118 @@
                 bpmSourceLabel.textContent = 'Ricerca BPM...';
                 bpmSourceLabel.className = 'text-xs text-sky-400 animate-pulse';
 
-                try {
-                    let deezerTrackId = null;
+                let foundPreviewUrl = spotifyPreviewUrl || null;
+                let deezerTrackId = null;
 
-                    // 1. Ricerca esatta tramite codice ISRC su Deezer Public API (nessuna API key richiesta)
+                try {
+                    // 1. Ricerca tramite ISRC su Deezer Public API
                     if (isrc) {
                         const isrcData = await fetchDeezerJsonp(`https://api.deezer.com/track/isrc:${encodeURIComponent(isrc)}`);
                         if (isrcData && isrcData.id) {
-                            if (isrcData.bpm && isrcData.bpm > 30) {
-                                setBpm(isrcData.bpm, 'DB Pubblico (ISRC)');
-                                showToast(`BPM trovati automaticamente: ${isrcData.bpm} BPM`);
+                            deezerTrackId = isrcData.id;
+                            if (isrcData.preview) foundPreviewUrl = isrcData.preview;
+                            if (isrcData.bpm && Number(isrcData.bpm) > 30) {
+                                const bpmVal = Math.round(Number(isrcData.bpm) * 10) / 10;
+                                setBpm(bpmVal, 'DB Pubblico (ISRC)');
+                                showToast(`BPM rilevati: ${bpmVal} BPM`);
                                 return true;
                             }
-                            deezerTrackId = isrcData.id;
                         }
                     }
 
-                    // 2. Ricerca per Titolo + Artista su Deezer Public API
-                    if (!deezerTrackId) {
-                        const cleanTitle = trackName.replace(/\(.*?\)|\[.*?\]|- Remaster.*/gi, '').trim();
-                        const query = encodeURIComponent(`track:"${cleanTitle}" artist:"${artistName}"`);
-                        const searchData = await fetchDeezerJsonp(`https://api.deezer.com/search?q=${query}&limit=3`);
+                    // 2. Ricerca per Titolo + Artista puliti su Deezer
+                    const cleanTitle = trackName
+                        .replace(/\(.*?\)|\[.*?\]/g, '')
+                        .replace(/\s-\s(remaster|live|edit|radio|version|feat|ft).*/gi, '')
+                        .trim();
+                    const cleanArtist = (artistName || '').split(/[,&]|feat\.|ft\./i)[0].trim();
 
-                        if (searchData && searchData.data && searchData.data.length > 0) {
-                            deezerTrackId = searchData.data[0].id;
-                        } else {
-                            // Ricerca libera meno restrittiva
-                            const looseQuery = encodeURIComponent(`${cleanTitle} ${artistName}`);
-                            const looseData = await fetchDeezerJsonp(`https://api.deezer.com/search?q=${looseQuery}&limit=3`);
-                            if (looseData && looseData.data && looseData.data.length > 0) {
-                                deezerTrackId = looseData.data[0].id;
+                    if (!deezerTrackId) {
+                        const queries = [
+                            `track:"${cleanTitle}" artist:"${cleanArtist}"`,
+                            `${cleanTitle} ${cleanArtist}`,
+                            `${cleanTitle}`
+                        ];
+
+                        for (const q of queries) {
+                            const searchData = await fetchDeezerJsonp(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=5`);
+                            if (searchData && Array.isArray(searchData.data) && searchData.data.length > 0) {
+                                const match = searchData.data.find(t =>
+                                    !cleanArtist || (t.artist?.name || '').toLowerCase().includes(cleanArtist.toLowerCase())
+                                ) || searchData.data[0];
+
+                                deezerTrackId = match.id;
+                                if (match.preview && !foundPreviewUrl) foundPreviewUrl = match.preview;
+                                break;
                             }
                         }
                     }
 
-                    // Recupera i dettagli completi della traccia (dove risiede il campo .bpm)
+                    // Legge i dettagli completi del brano su Deezer
                     if (deezerTrackId) {
-                        const trackDetails = await fetchDeezerJsonp(`https://api.deezer.com/track/${deezerTrackId}`);
-                        if (trackDetails && trackDetails.bpm && trackDetails.bpm > 30) {
-                            setBpm(trackDetails.bpm, 'Database Pubblico');
-                            showToast(`BPM trovati automaticamente: ${trackDetails.bpm} BPM`);
+                        const details = await fetchDeezerJsonp(`https://api.deezer.com/track/${deezerTrackId}`);
+                        if (details) {
+                            if (details.preview && !foundPreviewUrl) foundPreviewUrl = details.preview;
+                            if (details.bpm && Number(details.bpm) > 30) {
+                                const bpmVal = Math.round(Number(details.bpm) * 10) / 10;
+                                setBpm(bpmVal, 'Database Pubblico');
+                                showToast(`BPM rilevati: ${bpmVal} BPM`);
+                                return true;
+                            }
+                        }
+                    }
+
+                    // 3. Se i metadati non riportano il BPM, analizza direttamente l'audio dell'anteprima (30s)
+                    if (foundPreviewUrl) {
+                        bpmSourceLabel.textContent = 'Analisi ritmica...';
+                        const analyzedBpm = await detectBpmFromPreviewAudio(foundPreviewUrl);
+                        if (analyzedBpm && analyzedBpm >= 50 && analyzedBpm <= 220) {
+                            setBpm(analyzedBpm, 'Analisi Audio');
+                            showToast(`BPM calcolati dall'audio: ${analyzedBpm} BPM`);
                             return true;
                         }
                     }
-
-                    // 3. Fallback su MusicBrainz + AcousticBrainz (Open Database)
-                    const mbQuery = encodeURIComponent(`recording:"${trackName}" AND artist:"${artistName}"`);
-                    const mbRes = await fetch(`https://musicbrainz.org/ws/2/recording/?query=${mbQuery}&fmt=json&limit=1`, {
-                        headers: { 'Accept': 'application/json' }
-                    });
-                    if (mbRes.ok) {
-                        const mbData = await mbRes.json();
-                        const mbid = mbData?.recordings?.[0]?.id;
-                        if (mbid) {
-                            const abRes = await fetch(`https://acousticbrainz.org/api/v1/${mbid}/low-level`);
-                            if (abRes.ok) {
-                                const abData = await abRes.json();
-                                const abBpm = abData?.rhythm?.bpm;
-                                if (abBpm && abBpm > 30) {
-                                    const rounded = Math.round(abBpm * 10) / 10;
-                                    setBpm(rounded, 'AcousticBrainz DB');
-                                    showToast(`BPM trovati su AcousticBrainz: ${rounded} BPM`);
-                                    return true;
-                                }
-                            }
-                        }
-                    }
                 } catch (err) {
-                    console.warn('Errore ricerca BPM su database pubblici:', err);
+                    console.warn('Errore durante ricerca/analisi BPM:', err);
                 }
 
-                bpmSourceLabel.textContent = 'Non in DB (usa Tap)';
+                bpmSourceLabel.textContent = 'Non trovato (usa Tap)';
                 bpmSourceLabel.className = 'text-xs text-amber-400';
                 if (!silent) {
-                    showToast('BPM non presenti nel database per questo brano: usa Tap Tempo.');
+                    showToast('BPM non presenti in catalogo: usa TAP TEMPO o l\'icona esterna.');
                 }
                 return false;
             }
 
             btnLookupBpm.addEventListener('click', () => {
                 if (state.mode === 'spotify' && state.spotify.trackName) {
-                    lookupPublicBpmDatabase(state.spotify.trackName, state.spotify.artistName, state.spotify.isrc, false);
+                    lookupPublicBpmDatabase(
+                        state.spotify.trackName,
+                        state.spotify.artistName,
+                        state.spotify.isrc,
+                        state.spotify.previewUrl,
+                        false
+                    );
                 } else {
                     const rawTitle = trackTitle.textContent;
                     if (rawTitle && rawTitle !== 'Nessuna traccia caricata') {
                         const parts = rawTitle.replace(/\.[^/.]+$/, '').split('—');
-                        lookupPublicBpmDatabase(parts[0]?.trim(), parts[1]?.trim() || '', null, false);
+                        lookupPublicBpmDatabase(parts[0]?.trim(), parts[1]?.trim() || '', null, null, false);
                     } else {
                         showToast('Avvia prima un brano su Spotify o carica una traccia.');
                     }
                 }
+            });
+
+            btnWebBpm.addEventListener('click', () => {
+                const rawTitle = trackTitle.textContent;
+                const query = (state.mode === 'spotify' && state.spotify.trackName)
+                    ? `${state.spotify.trackName} ${state.spotify.artistName}`
+                    : (rawTitle && rawTitle !== 'Nessuna traccia caricata' ? rawTitle.replace(/\.[^/.]+$/, '') : '');
+                const url = query
+                    ? `https://tunebat.com/Search?q=${encodeURIComponent(query)}`
+                    : 'https://tunebat.com/';
+                window.open(url, '_blank', 'noopener');
             });
 
             // --- Gestione Offset (Downbeat / Punto di partenza dell'1) ---
@@ -1632,7 +1730,7 @@
                 }
             }
 
-            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc) {
+            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc, previewUrl) {
                 let bpmFound = false;
 
                 // 1. Prova prima dall'endpoint ufficiale Spotify (funziona per app con permessi estesi)
@@ -1650,9 +1748,9 @@
                     // Ignora silenziosamente il 403 delle nuove app Spotify e passa al DB pubblico
                 }
 
-                // 2. Fallback automatico su Database Pubblico (Deezer / AcousticBrainz) tramite ISRC e Titolo/Artista
+                // 2. Fallback automatico su Database Pubblico + Analisi Audio Preview
                 if (!bpmFound) {
-                    bpmFound = await lookupPublicBpmDatabase(trackName, artistName, isrc, true);
+                    bpmFound = await lookupPublicBpmDatabase(trackName, artistName, isrc, previewUrl, true);
                 }
 
                 // 3. Prova a leggere l'inviluppo sonoro da Audio Analysis per disegnare la forma d'onda reale
@@ -1719,6 +1817,7 @@
                     const primaryArtist = item.artists?.[0]?.name || '';
                     const artists = item.artists.map(a => a.name).join(', ');
                     const isrc = item.external_ids?.isrc || null;
+                    const previewUrl = item.preview_url || null;
                     trackTitle.textContent = `${item.name} — ${artists}`;
                     spotifyDeviceName.textContent = `Dispositivo: ${playback.device?.name || 'Spotify Player'}`;
                     statusDot.className = playback.is_playing
@@ -1730,6 +1829,7 @@
                     state.spotify.trackName = item.name;
                     state.spotify.artistName = primaryArtist;
                     state.spotify.isrc = isrc;
+                    state.spotify.previewUrl = previewUrl;
                     updateTransportButtonsUI(state.spotify.isPlaying);
 
                     // Cambio traccia rilevato
@@ -1737,7 +1837,7 @@
                         state.spotify.trackId = item.id;
                         state.lastTriggeredTotalBeat = -1;
                         setOffset(0);
-                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc);
+                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl);
                     }
 
                     // Calcolo posizione sincronizzata compensando la latenza di rete
