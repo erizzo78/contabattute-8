@@ -107,11 +107,10 @@
                     <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-white leading-tight">
                         ContaBattute <span class="text-rose-500">8</span>
                     </h1>
-                    <p class="text-xs text-zinc-400 hidden sm:block">Lettore audio sincronizzato per musica e danza</p>
                 </div>
             </div>
 
-            <!-- Azioni Caricamento Traccia -->
+            <!-- Azioni Caricamento Traccia & Spotify -->
             <div class="flex items-center gap-2 sm:gap-3">
                 <button id="btn-open-spotify" type="button" class="px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-[#1DB954]/15 hover:bg-[#1DB954]/25 active:scale-95 text-[#1ed760] text-xs sm:text-sm font-bold border border-[#1DB954]/40 transition flex items-center gap-2">
                     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>
@@ -360,6 +359,10 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-live-detect" type="button" title="Ascolta dal microfono durante la riproduzione (ideale per Spotify) e divide i pezzi in tempo reale" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-xs font-bold text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5">
+                        <span id="live-detect-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+                        <span id="live-detect-text">Rilevamento Live</span>
+                    </button>
                     <button id="btn-auto-sections" type="button" title="Analizza automaticamente l'audio e rileva le sezioni del brano" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
                         <span>Rileva Parti Auto</span>
@@ -526,6 +529,9 @@
             const statusDot = document.getElementById('status-dot');
 
             // Elementi Sezioni / Pezzi
+            const btnLiveDetect = document.getElementById('btn-live-detect');
+            const liveDetectDot = document.getElementById('live-detect-dot');
+            const liveDetectText = document.getElementById('live-detect-text');
             const btnAutoSections = document.getElementById('btn-auto-sections');
             const btnAddSection = document.getElementById('btn-add-section');
             const btnClearSections = document.getElementById('btn-clear-sections');
@@ -594,6 +600,18 @@
                 sections: [], // Array di { id, name, startTime }
                 lastRenderedActiveSectionId: null,
                 currentObjectUrl: null,
+                // Stato Rilevamento Live tramite Microfono
+                liveDetect: {
+                    active: false,
+                    stream: null,
+                    analyser: null,
+                    dataArray: null,
+                    currentOctaveEnergySum: 0,
+                    currentOctaveSamples: 0,
+                    currentOctaveIndex: -1,
+                    octaveHistory: [],
+                    lastSplitOctave: -4
+                },
                 // Stato Spotify Connect
                 spotify: {
                     accessToken: localStorage.getItem('cb8_spotify_token') || null,
@@ -1388,6 +1406,124 @@
 
             btnAutoSections.addEventListener('click', autoDetectSongSections);
 
+            // --- Rilevamento Struttura Live tramite Microfono (ideale per Spotify / audio esterno) ---
+            async function toggleLiveSectionDetection() {
+                if (state.liveDetect.active) {
+                    stopLiveSectionDetection();
+                    showToast('Rilevamento Live disattivato.');
+                    return;
+                }
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false
+                        }
+                    });
+                    const ctx = getAudioContext();
+                    const source = ctx.createMediaStreamSource(stream);
+                    const analyser = ctx.createAnalyser();
+                    analyser.fftSize = 1024;
+                    source.connect(analyser);
+
+                    state.liveDetect.active = true;
+                    state.liveDetect.stream = stream;
+                    state.liveDetect.analyser = analyser;
+                    state.liveDetect.dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    state.liveDetect.currentOctaveEnergySum = 0;
+                    state.liveDetect.currentOctaveSamples = 0;
+                    state.liveDetect.currentOctaveIndex = -1;
+                    state.liveDetect.octaveHistory = [];
+                    state.liveDetect.lastSplitOctave = -4;
+
+                    btnLiveDetect.classList.remove('bg-rose-500/15', 'border-rose-500/40', 'text-rose-300');
+                    btnLiveDetect.classList.add('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
+                    liveDetectDot.classList.remove('bg-rose-400');
+                    liveDetectDot.classList.add('bg-white', 'animate-ping');
+                    liveDetectText.textContent = 'Live Attivo...';
+                    showToast('Microfono attivo: l\'app rileverà i cambi di sezione durante l\'ascolto!');
+                } catch (err) {
+                    console.error('Errore accesso microfono:', err);
+                    showToast('Accesso al microfono negato o non disponibile.');
+                }
+            }
+
+            function stopLiveSectionDetection() {
+                if (state.liveDetect.stream) {
+                    state.liveDetect.stream.getTracks().forEach(t => t.stop());
+                }
+                state.liveDetect.active = false;
+                state.liveDetect.stream = null;
+                state.liveDetect.analyser = null;
+
+                btnLiveDetect.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-300');
+                btnLiveDetect.classList.remove('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
+                liveDetectDot.classList.add('bg-rose-400');
+                liveDetectDot.classList.remove('bg-white', 'animate-ping');
+                liveDetectText.textContent = 'Rilevamento Live';
+            }
+
+            function processLiveAudioFrame(currentTime, octaveIndex) {
+                if (!state.liveDetect.active || !state.liveDetect.analyser || !isCurrentlyPlaying()) return;
+
+                // Se siamo passati a una nuova ottava, valuta l'energia dell'ottava appena conclusa
+                if (state.liveDetect.currentOctaveIndex !== -1 && octaveIndex !== state.liveDetect.currentOctaveIndex) {
+                    if (state.liveDetect.currentOctaveSamples > 5) {
+                        const avgRms = state.liveDetect.currentOctaveEnergySum / state.liveDetect.currentOctaveSamples;
+                        const history = state.liveDetect.octaveHistory;
+                        history.push({ octave: state.liveDetect.currentOctaveIndex, rms: avgRms, time: currentTime });
+
+                        // Confronta l'ultima ottava con la media delle 2 ottave precedenti
+                        if (history.length >= 3 && (octaveIndex - state.liveDetect.lastSplitOctave) >= 2) {
+                            const prev1 = history[history.length - 2].rms;
+                            const prev2 = history[history.length - 3].rms;
+                            const baseline = Math.max(0.005, (prev1 + prev2) / 2);
+                            const ratio = avgRms / baseline;
+
+                            // Cambio significativo di dinamica (+32% esplosione ritornello oppure -28% stacco/bridge)
+                            if (ratio >= 1.32 || ratio <= 0.72) {
+                                const beatDuration = 60 / state.bpm;
+                                const baseStart = state.offsetSeconds || 0;
+                                const boundaryTime = baseStart + octaveIndex * 8 * beatDuration;
+
+                                if (boundaryTime > baseStart + 1 && !state.sections.some(s => Math.abs(s.startTime - boundaryTime) < 1.5)) {
+                                    const pieceNum = state.sections.length + 2;
+                                    const tag = ratio >= 1.32 ? `Ritornello / Crescendo (${pieceNum})` : `Stacco / Strofa (${pieceNum})`;
+                                    state.sections.push({
+                                        id: Date.now() + Math.random(),
+                                        name: tag,
+                                        startTime: boundaryTime
+                                    });
+                                    state.liveDetect.lastSplitOctave = octaveIndex;
+                                    renderSectionsUI();
+                                    renderSectionMarkersOnWaveform();
+                                    showToast(`Rilevato cambio Live: ${tag}`);
+                                }
+                            }
+                        }
+                    }
+                    state.liveDetect.currentOctaveEnergySum = 0;
+                    state.liveDetect.currentOctaveSamples = 0;
+                }
+
+                state.liveDetect.currentOctaveIndex = octaveIndex;
+
+                // Campiona l'ampiezza istantanea dal microfono
+                state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.dataArray);
+                let sumSq = 0;
+                for (let i = 0; i < state.liveDetect.dataArray.length; i++) {
+                    const norm = (state.liveDetect.dataArray[i] - 128) / 128;
+                    sumSq += norm * norm;
+                }
+                const frameRms = Math.sqrt(sumSq / state.liveDetect.dataArray.length);
+                state.liveDetect.currentOctaveEnergySum += frameRms;
+                state.liveDetect.currentOctaveSamples++;
+            }
+
+            btnLiveDetect.addEventListener('click', toggleLiveSectionDetection);
+
             // Helper unificati per tempo corrente, durata e stato play (Locale o Spotify)
             function getCurrentPlaybackTime() {
                 if (state.mode === 'spotify') {
@@ -1446,6 +1582,9 @@
                 const totalBeatIndex = Math.floor(safeElapsed / beatDuration);
                 const beatInEight = (totalBeatIndex % 8) + 1; // 1 .. 8
                 const globalPhraseNumber = Math.floor(totalBeatIndex / 8) + 1;
+
+                // Analisi audio dal microfono in tempo reale se Rilevamento Live è attivo
+                processLiveAudioFrame(currentTime, globalPhraseNumber - 1);
 
                 // Determina eventuale sezione attiva e ottava relativa al pezzo corrente
                 const effectiveSections = getEffectiveSections();
