@@ -357,59 +357,60 @@
                         <span class="w-2 h-2 rounded-full bg-rose-500"></span>
                         Tempo (BPM)
                     </h2>
-                    <span class="text-xs text-zinc-500">Battiti al minuto</span>
+                    <span id="bpm-source-label" class="text-xs text-zinc-500">Battiti al minuto</span>
                 </div>
 
                 <!-- Input numerico e pulsanti +/- -->
                 <div class="flex items-center justify-between gap-2 bg-zinc-950 p-2 rounded-xl border border-zinc-800">
                     <div class="flex gap-1">
                         <button id="bpm-minus-1" class="px-2.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-200 transition">-1</button>
-                        <button id="bpm-minus-half" class="px-2 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-400 transition">-0.5</button>
+                        <button id="bpm-minus-half" class="px-2.5 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-400 transition">-0.5</button>
                     </div>
 
                     <input type="number" id="bpm-input" value="120" min="30" max="300" step="0.5" class="w-24 text-center bg-transparent font-mono font-black text-2xl sm:text-3xl text-white focus:outline-none focus:text-rose-400">
 
                     <div class="flex gap-1">
-                        <button id="bpm-plus-half" class="px-2 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-400 transition">+0.5</button>
+                        <button id="bpm-plus-half" class="px-2.5 py-2 rounded-lg bg-zinc-800/70 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-400 transition">+0.5</button>
                         <button id="bpm-plus-1" class="px-2.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 active:scale-95 font-mono text-xs font-bold text-zinc-200 transition">+1</button>
                     </div>
                 </div>
 
-                <!-- Tap Tempo -->
-                <button id="btn-tap-tempo" class="w-full py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-rose-600 active:text-white border border-zinc-700 text-zinc-200 font-bold text-sm transition flex items-center justify-center gap-2 select-none">
-                    <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
-                    <span>TAP TEMPO (Batti a ritmo)</span>
-                </button>
+                <!-- Tap Tempo & Ricerca Database BPM -->
+                <div class="flex gap-2">
+                    <button id="btn-tap-tempo" class="flex-1 py-3 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-rose-600 active:text-white border border-zinc-700 text-zinc-200 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 select-none">
+                        <svg class="w-4 h-4 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+                        <span>TAP TEMPO</span>
+                    </button>
+                    <button id="btn-lookup-bpm" title="Cerca BPM del brano nel database pubblico" class="py-3 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 border border-zinc-700 text-sky-400 font-bold text-xs transition flex items-center justify-center gap-1.5 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <span>Auto BPM</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- Card 2: Sincronizzazione Inizio (Downbeat / Offset) -->
+            <!-- Card 2: Sincronizzazione Inizio Battuta ("1" / Downbeat) -->
             <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        Punto di Partenza (1)
+                        Punto di Partenza ("1")
                     </h2>
-                    <button id="btn-reset-offset" class="text-xs text-zinc-400 hover:text-white underline">Azzera (0 ms)</button>
+                    <span id="offset-display" class="font-mono text-xs font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">0.00s</span>
                 </div>
 
-                <!-- Pulsante Principale "Imposta 1 qui" -->
-                <button id="btn-set-downbeat" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-zinc-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    <span>IMPOSTA "1" QUI (ORA)</span>
+                <!-- Pulsante principale Imposta 1 qui -->
+                <button id="btn-set-downbeat" class="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-zinc-950 font-black text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span>IMPOSTA "1" QUI</span>
                 </button>
 
-                <!-- Regolazione fine in millisecondi -->
-                <div class="flex items-center justify-between gap-2 bg-zinc-950 p-2 rounded-xl border border-zinc-800">
-                    <button id="offset-minus-50" class="px-2 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300">-50ms</button>
-                    <button id="offset-minus-10" class="px-2 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300">-10ms</button>
-                    
-                    <div class="text-center">
-                        <span id="offset-display" class="font-mono font-bold text-sm text-amber-400">0 ms</span>
-                        <span class="block text-[10px] text-zinc-500 uppercase">Offset</span>
-                    </div>
-
-                    <button id="offset-plus-10" class="px-2 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300">+10ms</button>
-                    <button id="offset-plus-50" class="px-2 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300">+50ms</button>
+                <!-- Micro-regolazione fine dell'offset -->
+                <div class="flex items-center justify-between gap-1.5">
+                    <button id="offset-minus-50" title="Anticipa di 50ms" class="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300 transition">-50ms</button>
+                    <button id="offset-minus-10" title="Anticipa di 10ms" class="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300 transition">-10ms</button>
+                    <button id="btn-reset-offset" title="Azzera punto di partenza" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 font-mono text-xs text-zinc-400 hover:text-white transition">Reset</button>
+                    <button id="offset-plus-10" title="Ritarda di 10ms" class="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300 transition">+10ms</button>
+                    <button id="offset-plus-50" title="Ritarda di 50ms" class="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-mono text-xs text-zinc-300 transition">+50ms</button>
                 </div>
             </div>
 
@@ -518,7 +519,9 @@
 
             // Controlli BPM, Offset e Metronomo
             const bpmInput = document.getElementById('bpm-input');
+            const bpmSourceLabel = document.getElementById('bpm-source-label');
             const btnTapTempo = document.getElementById('btn-tap-tempo');
+            const btnLookupBpm = document.getElementById('btn-lookup-bpm');
             const btnSetDownbeat = document.getElementById('btn-set-downbeat');
             const btnResetOffset = document.getElementById('btn-reset-offset');
             const offsetDisplay = document.getElementById('offset-display');
@@ -548,6 +551,9 @@
                     clientId: localStorage.getItem('cb8_spotify_client_id') || '',
                     isPlaying: false,
                     trackId: null,
+                    trackName: '',
+                    artistName: '',
+                    isrc: null,
                     durationSec: 0,
                     anchorTrackSec: 0,
                     anchorPerfMs: 0,
@@ -1155,11 +1161,18 @@
             });
 
             // --- Gestione BPM & Tap Tempo ---
-            function setBpm(newBpm) {
+            function setBpm(newBpm, sourceText = null) {
                 const clamped = Math.max(30, Math.min(300, Math.round(newBpm * 10) / 10));
                 state.bpm = clamped;
                 bpmInput.value = clamped;
                 state.lastTriggeredTotalBeat = -1;
+                if (sourceText) {
+                    bpmSourceLabel.textContent = sourceText;
+                    bpmSourceLabel.className = 'text-xs font-semibold text-emerald-400';
+                } else {
+                    bpmSourceLabel.textContent = 'Manuale';
+                    bpmSourceLabel.className = 'text-xs text-zinc-500';
+                }
             }
 
             bpmInput.addEventListener('change', () => setBpm(parseFloat(bpmInput.value) || 120));
@@ -1191,17 +1204,150 @@
                     }
                     const avgIntervalMs = intervalsSum / (state.tapTimes.length - 1);
                     const calculatedBpm = 60000 / avgIntervalMs;
-                    setBpm(Math.round(calculatedBpm * 2) / 2); // Arrotonda al mezzo BPM
+                    setBpm(Math.round(calculatedBpm * 2) / 2, 'Tap Tempo'); // Arrotonda al mezzo BPM
                 }
             }
 
             btnTapTempo.addEventListener('click', handleTapTempo);
 
-            // --- Gestione Offset (Imposta 1 qui) ---
+            // =========================================================================
+            // RICERCA AUTOMATICA BPM SU DATABASE PUBBLICI (Deezer API & MusicBrainz)
+            // =========================================================================
+            function fetchDeezerJsonp(url) {
+                return new Promise((resolve) => {
+                    const callbackName = 'dz_cb_' + Math.random().toString(36).substring(2, 10);
+                    const script = document.createElement('script');
+                    const timeout = setTimeout(() => {
+                        cleanup();
+                        resolve(null);
+                    }, 5000);
+
+                    function cleanup() {
+                        clearTimeout(timeout);
+                        delete window[callbackName];
+                        if (script.parentNode) script.parentNode.removeChild(script);
+                    }
+
+                    window[callbackName] = (data) => {
+                        cleanup();
+                        resolve(data);
+                    };
+
+                    const separator = url.includes('?') ? '&' : '?';
+                    script.src = `${url}${separator}output=jsonp&callback=${callbackName}`;
+                    script.onerror = () => {
+                        cleanup();
+                        resolve(null);
+                    };
+                    document.body.appendChild(script);
+                });
+            }
+
+            async function lookupPublicBpmDatabase(trackName, artistName, isrc = null, silent = false) {
+                if (!trackName) {
+                    if (!silent) showToast('Nessun brano attivo da cercare.');
+                    return false;
+                }
+
+                bpmSourceLabel.textContent = 'Ricerca BPM...';
+                bpmSourceLabel.className = 'text-xs text-sky-400 animate-pulse';
+
+                try {
+                    let deezerTrackId = null;
+
+                    // 1. Ricerca esatta tramite codice ISRC su Deezer Public API (nessuna API key richiesta)
+                    if (isrc) {
+                        const isrcData = await fetchDeezerJsonp(`https://api.deezer.com/track/isrc:${encodeURIComponent(isrc)}`);
+                        if (isrcData && isrcData.id) {
+                            if (isrcData.bpm && isrcData.bpm > 30) {
+                                setBpm(isrcData.bpm, 'DB Pubblico (ISRC)');
+                                showToast(`BPM trovati automaticamente: ${isrcData.bpm} BPM`);
+                                return true;
+                            }
+                            deezerTrackId = isrcData.id;
+                        }
+                    }
+
+                    // 2. Ricerca per Titolo + Artista su Deezer Public API
+                    if (!deezerTrackId) {
+                        const cleanTitle = trackName.replace(/\(.*?\)|\[.*?\]|- Remaster.*/gi, '').trim();
+                        const query = encodeURIComponent(`track:"${cleanTitle}" artist:"${artistName}"`);
+                        const searchData = await fetchDeezerJsonp(`https://api.deezer.com/search?q=${query}&limit=3`);
+
+                        if (searchData && searchData.data && searchData.data.length > 0) {
+                            deezerTrackId = searchData.data[0].id;
+                        } else {
+                            // Ricerca libera meno restrittiva
+                            const looseQuery = encodeURIComponent(`${cleanTitle} ${artistName}`);
+                            const looseData = await fetchDeezerJsonp(`https://api.deezer.com/search?q=${looseQuery}&limit=3`);
+                            if (looseData && looseData.data && looseData.data.length > 0) {
+                                deezerTrackId = looseData.data[0].id;
+                            }
+                        }
+                    }
+
+                    // Recupera i dettagli completi della traccia (dove risiede il campo .bpm)
+                    if (deezerTrackId) {
+                        const trackDetails = await fetchDeezerJsonp(`https://api.deezer.com/track/${deezerTrackId}`);
+                        if (trackDetails && trackDetails.bpm && trackDetails.bpm > 30) {
+                            setBpm(trackDetails.bpm, 'Database Pubblico');
+                            showToast(`BPM trovati automaticamente: ${trackDetails.bpm} BPM`);
+                            return true;
+                        }
+                    }
+
+                    // 3. Fallback su MusicBrainz + AcousticBrainz (Open Database)
+                    const mbQuery = encodeURIComponent(`recording:"${trackName}" AND artist:"${artistName}"`);
+                    const mbRes = await fetch(`https://musicbrainz.org/ws/2/recording/?query=${mbQuery}&fmt=json&limit=1`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (mbRes.ok) {
+                        const mbData = await mbRes.json();
+                        const mbid = mbData?.recordings?.[0]?.id;
+                        if (mbid) {
+                            const abRes = await fetch(`https://acousticbrainz.org/api/v1/${mbid}/low-level`);
+                            if (abRes.ok) {
+                                const abData = await abRes.json();
+                                const abBpm = abData?.rhythm?.bpm;
+                                if (abBpm && abBpm > 30) {
+                                    const rounded = Math.round(abBpm * 10) / 10;
+                                    setBpm(rounded, 'AcousticBrainz DB');
+                                    showToast(`BPM trovati su AcousticBrainz: ${rounded} BPM`);
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Errore ricerca BPM su database pubblici:', err);
+                }
+
+                bpmSourceLabel.textContent = 'Non in DB (usa Tap)';
+                bpmSourceLabel.className = 'text-xs text-amber-400';
+                if (!silent) {
+                    showToast('BPM non presenti nel database per questo brano: usa Tap Tempo.');
+                }
+                return false;
+            }
+
+            btnLookupBpm.addEventListener('click', () => {
+                if (state.mode === 'spotify' && state.spotify.trackName) {
+                    lookupPublicBpmDatabase(state.spotify.trackName, state.spotify.artistName, state.spotify.isrc, false);
+                } else {
+                    const rawTitle = trackTitle.textContent;
+                    if (rawTitle && rawTitle !== 'Nessuna traccia caricata') {
+                        const parts = rawTitle.replace(/\.[^/.]+$/, '').split('—');
+                        lookupPublicBpmDatabase(parts[0]?.trim(), parts[1]?.trim() || '', null, false);
+                    } else {
+                        showToast('Avvia prima un brano su Spotify o carica una traccia.');
+                    }
+                }
+            });
+
+            // --- Gestione Offset (Downbeat / Punto di partenza dell'1) ---
             function setOffset(seconds) {
-                state.offsetSeconds = Math.max(0, seconds);
-                const ms = Math.round(state.offsetSeconds * 1000);
-                offsetDisplay.textContent = `${ms} ms`;
+                state.offsetSeconds = Math.max(0, Math.round(seconds * 1000) / 1000);
+                offsetDisplay.textContent = `${state.offsetSeconds.toFixed(2)}s`;
                 state.lastTriggeredTotalBeat = -1;
                 updateDownbeatMarker();
                 updateBeatDisplay();
@@ -1209,17 +1355,17 @@
 
             btnSetDownbeat.addEventListener('click', () => {
                 if (!state.isLoaded) {
-                    showToast('Carica prima una traccia audio, avvia la demo o collega Spotify.');
+                    showToast('Carica prima una traccia audio o la demo!');
                     return;
                 }
-                const nowSec = getCurrentPlaybackTime();
-                setOffset(nowSec);
-                showToast(`Punto "1" sincronizzato a ${formatTime(nowSec)}`);
+                const cur = getCurrentPlaybackTime();
+                setOffset(cur);
+                showToast(`Inizio ottava ("1") impostato a ${state.offsetSeconds.toFixed(2)}s`);
             });
 
             btnResetOffset.addEventListener('click', () => {
                 setOffset(0);
-                showToast('Offset azzerato (0 ms)');
+                showToast('Punto di partenza azzerato (0.00s)');
             });
 
             document.getElementById('offset-minus-50').addEventListener('click', () => setOffset(state.offsetSeconds - 0.05));
@@ -1235,16 +1381,17 @@
                     btnToggleClick.classList.remove('bg-zinc-800', 'border-zinc-700', 'text-zinc-300');
                     btnToggleClick.classList.add('bg-sky-500/20', 'border-sky-500/50', 'text-sky-300');
                     clickIndicatorDot.classList.remove('bg-zinc-600');
-                    clickIndicatorDot.classList.add('bg-sky-400', 'shadow-[0_0_8px_#38bdf8]');
+                    clickIndicatorDot.classList.add('bg-sky-400', 'animate-pulse');
                     clickStatusText.textContent = 'Click Attivo';
                     clickBadge.textContent = 'ON';
                     clickBadge.classList.remove('bg-zinc-900', 'text-zinc-400');
                     clickBadge.classList.add('bg-sky-500', 'text-zinc-950', 'font-bold');
+                    showToast('Click metronomico attivato');
                 } else {
                     btnToggleClick.classList.add('bg-zinc-800', 'border-zinc-700', 'text-zinc-300');
                     btnToggleClick.classList.remove('bg-sky-500/20', 'border-sky-500/50', 'text-sky-300');
                     clickIndicatorDot.classList.add('bg-zinc-600');
-                    clickIndicatorDot.classList.remove('bg-sky-400', 'shadow-[0_0_8px_#38bdf8]');
+                    clickIndicatorDot.classList.remove('bg-sky-400', 'animate-pulse');
                     clickStatusText.textContent = 'Click Disattivato';
                     clickBadge.textContent = 'OFF';
                     clickBadge.classList.add('bg-zinc-900', 'text-zinc-400');
@@ -1257,10 +1404,12 @@
                 state.clickVolume = parseFloat(e.target.value);
             });
 
-            // --- Eventi Caricamento File & Drag-and-Drop ---
+            // --- Caricamento File da Input e Drag & Drop ---
             audioUpload.addEventListener('change', (e) => {
                 const file = e.target.files[0];
-                if (file) loadAudioBlob(file, file.name, false);
+                if (file) {
+                    loadAudioBlob(file, file.name, false);
+                }
             });
 
             btnLoadDemo.addEventListener('click', generateAndLoadDemoTrack);
@@ -1271,7 +1420,7 @@
             });
 
             window.addEventListener('dragleave', (e) => {
-                if (e.relatedTarget === null) {
+                if (e.relatedTarget === null || !dropZone.contains(e.relatedTarget)) {
                     dropOverlay.classList.add('hidden');
                 }
             });
@@ -1474,29 +1623,39 @@
                     spotifySetupView.classList.add('hidden');
                     spotifyConnectedView.classList.remove('hidden');
                     spotifyHeaderBtnText.textContent = 'Spotify Attivo';
+                    btnOpenSpotify.classList.add('bg-[#1DB954]/30', 'border-[#1ed760]');
                 } else {
                     spotifySetupView.classList.remove('hidden');
                     spotifyConnectedView.classList.add('hidden');
                     spotifyHeaderBtnText.textContent = 'Spotify Sync';
+                    btnOpenSpotify.classList.remove('bg-[#1DB954]/30', 'border-[#1ed760]');
                 }
             }
 
-            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId) {
-                // 1. Prova a leggere BPM e Time Signature da Audio Features
+            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc) {
+                let bpmFound = false;
+
+                // 1. Prova prima dall'endpoint ufficiale Spotify (funziona per app con permessi estesi)
                 try {
                     const featRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-features/${trackId}`);
                     if (featRes && featRes.ok) {
                         const feat = await featRes.json();
                         if (feat.tempo && feat.tempo > 30) {
-                            setBpm(Math.round(feat.tempo * 10) / 10);
-                            showToast(`BPM rilevati da Spotify: ${state.bpm}`);
+                            setBpm(Math.round(feat.tempo * 10) / 10, 'Spotify API');
+                            showToast(`BPM rilevati: ${state.bpm}`);
+                            bpmFound = true;
                         }
                     }
                 } catch (e) {
-                    console.warn('Audio features non disponibili per questo brano:', e);
+                    // Ignora silenziosamente il 403 delle nuove app Spotify e passa al DB pubblico
                 }
 
-                // 2. Prova a leggere l'inviluppo sonoro da Audio Analysis per disegnare la forma d'onda reale
+                // 2. Fallback automatico su Database Pubblico (Deezer / AcousticBrainz) tramite ISRC e Titolo/Artista
+                if (!bpmFound) {
+                    bpmFound = await lookupPublicBpmDatabase(trackName, artistName, isrc, true);
+                }
+
+                // 3. Prova a leggere l'inviluppo sonoro da Audio Analysis per disegnare la forma d'onda reale
                 try {
                     const analRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-analysis/${trackId}`);
                     if (analRes && analRes.ok) {
@@ -1557,7 +1716,9 @@
                     }
 
                     const item = playback.item;
+                    const primaryArtist = item.artists?.[0]?.name || '';
                     const artists = item.artists.map(a => a.name).join(', ');
+                    const isrc = item.external_ids?.isrc || null;
                     trackTitle.textContent = `${item.name} — ${artists}`;
                     spotifyDeviceName.textContent = `Dispositivo: ${playback.device?.name || 'Spotify Player'}`;
                     statusDot.className = playback.is_playing
@@ -1566,6 +1727,9 @@
 
                     state.spotify.durationSec = (item.duration_ms || 0) / 1000;
                     state.spotify.isPlaying = Boolean(playback.is_playing);
+                    state.spotify.trackName = item.name;
+                    state.spotify.artistName = primaryArtist;
+                    state.spotify.isrc = isrc;
                     updateTransportButtonsUI(state.spotify.isPlaying);
 
                     // Cambio traccia rilevato
@@ -1573,7 +1737,7 @@
                         state.spotify.trackId = item.id;
                         state.lastTriggeredTotalBeat = -1;
                         setOffset(0);
-                        fetchSpotifyTrackFeaturesAndAnalysis(item.id);
+                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc);
                     }
 
                     // Calcolo posizione sincronizzata compensando la latenza di rete
