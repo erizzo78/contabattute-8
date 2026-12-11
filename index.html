@@ -356,11 +356,11 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
                     <div>
                         <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
-                        <p class="text-xs text-zinc-400">Fai tap per segnare un nuovo pezzo e contare le sue ottave</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-auto-sections" type="button" title="Analizza automaticamente l'audio e rileva le sezioni del brano" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        <span>Rileva Parti Auto</span>
+                    </button>
                     <button id="btn-clear-sections" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-400 hover:text-white border border-zinc-700 transition">
                         Cancella Pezzi
                     </button>
@@ -523,6 +523,7 @@
             const statusDot = document.getElementById('status-dot');
 
             // Elementi Sezioni / Pezzi
+            const btnAutoSections = document.getElementById('btn-auto-sections');
             const btnAddSection = document.getElementById('btn-add-section');
             const btnClearSections = document.getElementById('btn-clear-sections');
             const sectionsList = document.getElementById('sections-list');
@@ -585,6 +586,7 @@
                 clickVolume: 0.6,
                 lastTriggeredTotalBeat: -1,
                 waveformPeaks: [],
+                decodedAudioBuffer: null,
                 tapTimes: [],
                 sections: [], // Array di { id, name, startTime }
                 lastRenderedActiveSectionId: null,
@@ -837,6 +839,7 @@
                     const arrayBuffer = await fileOrBlob.arrayBuffer();
                     const ctx = getAudioContext();
                     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+                    state.decodedAudioBuffer = audioBuffer;
                     extractWaveformPeaks(audioBuffer);
                     drawWaveform();
                     updateDownbeatMarker();
@@ -937,11 +940,26 @@
                 return [...state.sections].sort((a, b) => a.startTime - b.startTime);
             }
 
-            function getSectionBoundaries(sectionIndex, sortedSections) {
+            function getEffectiveSections() {
+                const sorted = getSortedSections();
+                if (!sorted.length) return [];
+                const baseStart = state.offsetSeconds || 0;
+                // Il Pezzo 1 parte sempre dall'inizio conteggio (punto "1" / inizio canzone)
+                // così il primo tap chiude il Pezzo 1 e apre il Pezzo 2 fino al secondo tap
+                if (sorted[0].startTime > baseStart + 0.5) {
+                    return [
+                        { id: 'auto-piece-1', name: 'Pezzo 1 (Inizio)', startTime: baseStart, isImplicitStart: true },
+                        ...sorted
+                    ];
+                }
+                return sorted;
+            }
+
+            function getSectionBoundaries(sectionIndex, effectiveSections) {
                 const dur = getTrackDuration();
-                const start = sortedSections[sectionIndex].startTime;
-                const end = sectionIndex < sortedSections.length - 1
-                    ? sortedSections[sectionIndex + 1].startTime
+                const start = effectiveSections[sectionIndex].startTime;
+                const end = sectionIndex < effectiveSections.length - 1
+                    ? effectiveSections[sectionIndex + 1].startTime
                     : (dur > start ? dur : start);
                 return { start, end };
             }
@@ -960,32 +978,34 @@
                 }
                 const cur = getCurrentPlaybackTime();
                 const beatDuration = 60 / state.bpm;
+                const baseStart = state.offsetSeconds || 0;
 
                 // Aggancia al battito più vicino se si è già dopo il punto "1" per precisione ritmica
                 let snappedTime = cur;
-                if (cur >= state.offsetSeconds) {
-                    const beatsFromStart = Math.round((cur - state.offsetSeconds) / beatDuration);
-                    snappedTime = state.offsetSeconds + beatsFromStart * beatDuration;
+                if (cur >= baseStart) {
+                    const beatsFromStart = Math.round((cur - baseStart) / beatDuration);
+                    snappedTime = baseStart + beatsFromStart * beatDuration;
                 }
 
-                // Evita duplicati troppo ravvicinati (< 0.5s)
-                if (state.sections.some(s => Math.abs(s.startTime - snappedTime) < 0.5)) {
+                // Evita duplicati troppo ravvicinati (< 0.5s) rispetto a inizio o altri tap
+                if (Math.abs(snappedTime - baseStart) < 0.5 || state.sections.some(s => Math.abs(s.startTime - snappedTime) < 0.5)) {
                     showToast('Esiste già un cambio pezzo in questo punto.');
                     return;
                 }
 
-                const nextIndex = state.sections.length + 1;
+                // Il primo tap chiude il Pezzo 1 (Inizio) e apre il Pezzo 2
+                const pieceNumber = state.sections.length + 2;
                 state.sections.push({
                     id: Date.now() + Math.random(),
-                    name: `Pezzo ${nextIndex}`,
+                    name: `Pezzo ${pieceNumber}`,
                     startTime: Math.max(0, snappedTime)
                 });
 
-                // Rinumera in ordine cronologico
+                // Rinumera in ordine cronologico (Pezzo 2, Pezzo 3...)
                 const sorted = getSortedSections();
                 sorted.forEach((sec, idx) => {
                     if (/^Pezzo \d+$/.test(sec.name)) {
-                        sec.name = `Pezzo ${idx + 1}`;
+                        sec.name = `Pezzo ${idx + 2}`;
                     }
                 });
 
@@ -993,7 +1013,7 @@
                 renderSectionsUI();
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
-                showToast(`Nuovo pezzo segnato a ${formatTime(snappedTime)}`);
+                showToast(`Fine Pezzo ${pieceNumber - 1} / Inizio Pezzo ${pieceNumber} a ${formatTime(snappedTime)}`);
             }
 
             function removeSectionById(id) {
@@ -1001,7 +1021,7 @@
                 const sorted = getSortedSections();
                 sorted.forEach((sec, idx) => {
                     if (/^Pezzo \d+$/.test(sec.name)) {
-                        sec.name = `Pezzo ${idx + 1}`;
+                        sec.name = `Pezzo ${idx + 2}`;
                     }
                 });
                 state.lastTriggeredTotalBeat = -1;
@@ -1035,7 +1055,7 @@
 
                     const tag = document.createElement('span');
                     tag.className = 'absolute bottom-1 left-1 bg-violet-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded shadow whitespace-nowrap';
-                    tag.textContent = `P${idx + 1}`;
+                    tag.textContent = `P${idx + 2}`;
                     line.appendChild(tag);
 
                     sectionMarkersLayer.appendChild(line);
@@ -1043,8 +1063,8 @@
             }
 
             function renderSectionsUI(activeSectionId = null) {
-                const sorted = getSortedSections();
-                if (!sorted.length) {
+                const effectiveSections = getEffectiveSections();
+                if (!effectiveSections.length) {
                     sectionsList.innerHTML = `
                         <div class="col-span-full text-xs text-zinc-500 bg-zinc-950/60 border border-dashed border-zinc-800 rounded-xl px-4 py-3 text-center">
                             Nessun pezzo suddiviso: premi <strong>TAP: NUOVO PEZZO</strong> (o tasto <kbd class="px-1.5 py-0.5 bg-zinc-800 text-zinc-300 rounded font-mono">S</kbd>) durante la riproduzione per dividere il brano.
@@ -1054,8 +1074,8 @@
                 }
 
                 sectionsList.innerHTML = '';
-                sorted.forEach((sec, idx) => {
-                    const { start, end } = getSectionBoundaries(idx, sorted);
+                effectiveSections.forEach((sec, idx) => {
+                    const { start, end } = getSectionBoundaries(idx, effectiveSections);
                     const octavesCount = computeSectionOctaves(start, end);
                     const isCurrent = sec.id === activeSectionId;
 
@@ -1066,14 +1086,21 @@
                             : 'bg-zinc-950/80 border-zinc-800 hover:border-zinc-700'
                     }`;
 
+                    const headerHtml = sec.isImplicitStart
+                        ? `<div class="flex items-center justify-between gap-2">
+                               <span class="font-bold text-xs sm:text-sm text-amber-300 truncate">${sec.name}</span>
+                               <span class="text-[10px] font-mono text-zinc-500 shrink-0">0 → 1° Tap</span>
+                           </div>`
+                        : `<div class="flex items-center justify-between gap-2">
+                               <input type="text" value="${sec.name.replace(/"/g, '&quot;')}" aria-label="Nome pezzo"
+                                   class="section-name-input bg-transparent font-bold text-xs sm:text-sm text-white focus:outline-none focus:border-b focus:border-violet-400 w-full truncate">
+                               <button type="button" title="Elimina pezzo" class="btn-del-sec text-zinc-500 hover:text-rose-400 p-1 rounded transition shrink-0">
+                                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                               </button>
+                           </div>`;
+
                     card.innerHTML = `
-                        <div class="flex items-center justify-between gap-2">
-                            <input type="text" value="${sec.name.replace(/"/g, '&quot;')}" aria-label="Nome pezzo"
-                                class="section-name-input bg-transparent font-bold text-xs sm:text-sm text-white focus:outline-none focus:border-b focus:border-violet-400 w-full truncate">
-                            <button type="button" title="Elimina pezzo" class="btn-del-sec text-zinc-500 hover:text-rose-400 p-1 rounded transition shrink-0">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
-                        </div>
+                        ${headerHtml}
                         <div class="flex items-baseline justify-between pt-1 border-t border-zinc-800/80">
                             <span class="font-mono text-[11px] text-zinc-400">${formatTime(start)} → ${formatTime(end)}</span>
                             <span class="font-mono text-xs font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
@@ -1097,15 +1124,14 @@
                         updateBeatDisplay();
                     });
 
-                    // Rinomina pezzo
-                    const nameInput = card.querySelector('.section-name-input');
-                    nameInput.addEventListener('change', (e) => {
-                        sec.name = e.target.value.trim() || `Pezzo ${idx + 1}`;
-                        updateBeatDisplay();
-                    });
-
-                    // Elimina pezzo
-                    card.querySelector('.btn-del-sec').addEventListener('click', () => removeSectionById(sec.id));
+                    if (!sec.isImplicitStart) {
+                        const nameInput = card.querySelector('.section-name-input');
+                        nameInput.addEventListener('change', (e) => {
+                            sec.name = e.target.value.trim() || `Pezzo ${idx + 1}`;
+                            updateBeatDisplay();
+                        });
+                        card.querySelector('.btn-del-sec').addEventListener('click', () => removeSectionById(sec.id));
+                    }
 
                     sectionsList.appendChild(card);
                 });
@@ -1113,6 +1139,178 @@
 
             btnAddSection.addEventListener('click', addSectionAtCurrentTime);
             btnClearSections.addEventListener('click', () => clearAllSections(false));
+
+            // --- Analisi Automatica Struttura & Rilevamento Parti (Intro, Strofa, Ritornello...) ---
+            function autoDetectSongSections() {
+                if (!state.isLoaded) {
+                    showToast('Carica prima una traccia audio o avvia Spotify!');
+                    return;
+                }
+
+                const beatDuration = 60 / state.bpm;
+                const octaveDuration = beatDuration * 8;
+                const baseStart = state.offsetSeconds || 0;
+                const totalDur = getTrackDuration();
+
+                if (totalDur - baseStart < octaveDuration * 2) {
+                    showToast('Il brano è troppo breve per essere suddiviso automaticamente.');
+                    return;
+                }
+
+                // Modalità Spotify: suddivisione regolare strutturale ogni 4 ottave (32 tempi)
+                if (state.mode === 'spotify' || !state.decodedAudioBuffer) {
+                    clearAllSections(true);
+                    const totalOctaves = Math.floor((totalDur - baseStart) / octaveDuration);
+                    const stepOctaves = totalOctaves >= 12 ? 4 : 2;
+                    let idx = 2;
+                    for (let oct = stepOctaves; oct < totalOctaves - 1; oct += stepOctaves) {
+                        state.sections.push({
+                            id: Date.now() + Math.random(),
+                            name: `Blocco ${idx}`,
+                            startTime: baseStart + oct * octaveDuration
+                        });
+                        idx++;
+                    }
+                    renderSectionsUI();
+                    renderSectionMarkersOnWaveform();
+                    updateBeatDisplay();
+                    showToast(`Create ${state.sections.length + 1} parti regolari da ${stepOctaves} ottave (Spotify).`);
+                    return;
+                }
+
+                // Analisi acustica reale per file audio caricati (RMS + banda basse/alte su finestre di 1 ottava)
+                const buffer = state.decodedAudioBuffer;
+                const sr = buffer.sampleRate;
+                const channel = buffer.getChannelData(0);
+                const playableDur = totalDur - baseStart;
+                const numOctaves = Math.floor(playableDur / octaveDuration);
+
+                if (numOctaves < 3) {
+                    showToast('Brano troppo corto per rilevare transizioni tra sezioni.');
+                    return;
+                }
+
+                // 1. Calcola energia RMS e brillantezza (differenza campioni adiacenti) per ogni singola ottava
+                const octaveMetrics = [];
+                for (let o = 0; o < numOctaves; o++) {
+                    const startSample = Math.floor((baseStart + o * octaveDuration) * sr);
+                    const endSample = Math.min(channel.length, Math.floor((baseStart + (o + 1) * octaveDuration) * sr));
+                    const len = Math.max(1, endSample - startSample);
+
+                    let sumSq = 0;
+                    let sumDiff = 0;
+                    const stride = Math.max(1, Math.floor(sr / 11025)); // Campionamento veloce
+                    let count = 0;
+
+                    for (let i = startSample + stride; i < endSample; i += stride) {
+                        const s = channel[i];
+                        const prev = channel[i - stride];
+                        sumSq += s * s;
+                        sumDiff += Math.abs(s - prev);
+                        count++;
+                    }
+
+                    const rms = Math.sqrt(sumSq / Math.max(1, count));
+                    const brightness = (sumDiff / Math.max(1, count)) / Math.max(0.0001, rms);
+                    octaveMetrics.push({ octave: o, rms, brightness });
+                }
+
+                // Normalizza valori RMS e Brightness tra 0 e 1
+                const maxRms = Math.max(...octaveMetrics.map(m => m.rms), 0.001);
+                const minRms = Math.min(...octaveMetrics.map(m => m.rms));
+                const maxBright = Math.max(...octaveMetrics.map(m => m.brightness), 0.001);
+                const minBright = Math.min(...octaveMetrics.map(m => m.brightness));
+
+                octaveMetrics.forEach(m => {
+                    m.normRms = (m.rms - minRms) / Math.max(0.001, maxRms - minRms);
+                    m.normBright = (m.brightness - minBright) / Math.max(0.001, maxBright - minBright);
+                });
+
+                // 2. Calcola il grado di cambiamento (novelty) su confini multipli di 2 ottave (tipico della musica pop/dance)
+                const boundaries = [];
+                for (let o = 2; o <= numOctaves - 2; o += 2) {
+                    const prevStart = Math.max(0, o - 2);
+                    const nextEnd = Math.min(numOctaves, o + 2);
+
+                    let prevRms = 0, prevBright = 0, prevN = 0;
+                    for (let i = prevStart; i < o; i++) {
+                        prevRms += octaveMetrics[i].normRms;
+                        prevBright += octaveMetrics[i].normBright;
+                        prevN++;
+                    }
+                    prevRms /= prevN;
+                    prevBright /= prevN;
+
+                    let nextRms = 0, nextBright = 0, nextN = 0;
+                    for (let i = o; i < nextEnd; i++) {
+                        nextRms += octaveMetrics[i].normRms;
+                        nextBright += octaveMetrics[i].normBright;
+                        nextN++;
+                    }
+                    nextRms /= nextN;
+                    nextBright /= nextN;
+
+                    const deltaRms = nextRms - prevRms;
+                    const novelty = Math.abs(deltaRms) * 1.4 + Math.abs(nextBright - prevBright) * 0.6;
+                    boundaries.push({ octave: o, novelty, deltaRms, nextRms });
+                }
+
+                // Seleziona i cambiamenti più significativi mantenendo almeno 2 ottave di distanza
+                const avgNovelty = boundaries.reduce((acc, b) => acc + b.novelty, 0) / Math.max(1, boundaries.length);
+                const threshold = Math.max(0.18, avgNovelty * 0.95);
+
+                const selectedBoundaries = [];
+                for (const b of boundaries) {
+                    if (b.novelty >= threshold) {
+                        const last = selectedBoundaries[selectedBoundaries.length - 1];
+                        if (!last || b.octave - last.octave >= 2) {
+                            selectedBoundaries.push(b);
+                        } else if (b.novelty > last.novelty) {
+                            selectedBoundaries[selectedBoundaries.length - 1] = b;
+                        }
+                    }
+                }
+
+                if (!selectedBoundaries.length) {
+                    showToast('Struttura molto uniforme: nessuna variazione netta rilevata.');
+                    return;
+                }
+
+                // 3. Popola le sezioni con etichette musicali intelligenti (Intro, Ritornello, Strofa, Bridge, Outro)
+                clearAllSections(true);
+                let chorusCount = 0;
+                let verseCount = 0;
+
+                selectedBoundaries.forEach((b, idx) => {
+                    const isLast = idx === selectedBoundaries.length - 1 && b.octave >= numOctaves - 4;
+                    let label = `Pezzo ${idx + 2}`;
+
+                    if (isLast && b.nextRms < 0.45) {
+                        label = 'Outro / Finale';
+                    } else if (b.nextRms >= 0.68 || b.deltaRms > 0.22) {
+                        chorusCount++;
+                        label = `Ritornello ${chorusCount}`;
+                    } else if (b.deltaRms < -0.22 && b.nextRms < 0.45) {
+                        label = 'Bridge / Pausa';
+                    } else {
+                        verseCount++;
+                        label = `Strofa ${verseCount}`;
+                    }
+
+                    state.sections.push({
+                        id: Date.now() + Math.random() + idx,
+                        name: label,
+                        startTime: baseStart + b.octave * octaveDuration
+                    });
+                });
+
+                renderSectionsUI();
+                renderSectionMarkersOnWaveform();
+                updateBeatDisplay();
+                showToast(`Rilevate ${state.sections.length + 1} parti musicali automaticamente!`);
+            }
+
+            btnAutoSections.addEventListener('click', autoDetectSongSections);
 
             // Helper unificati per tempo corrente, durata e stato play (Locale o Spotify)
             function getCurrentPlaybackTime() {
@@ -1174,11 +1372,11 @@
                 const globalPhraseNumber = Math.floor(totalBeatIndex / 8) + 1;
 
                 // Determina eventuale sezione attiva e ottava relativa al pezzo corrente
-                const sortedSections = getSortedSections();
+                const effectiveSections = getEffectiveSections();
                 let activeSection = null;
-                for (let i = sortedSections.length - 1; i >= 0; i--) {
-                    if (currentTime >= sortedSections[i].startTime - 0.03) {
-                        activeSection = sortedSections[i];
+                for (let i = effectiveSections.length - 1; i >= 0; i--) {
+                    if (currentTime >= effectiveSections[i].startTime - 0.03) {
+                        activeSection = effectiveSections[i];
                         break;
                     }
                 }
@@ -1188,9 +1386,11 @@
                     const secElapsed = Math.max(0, currentTime - activeSection.startTime);
                     const secBeatIndex = Math.floor(secElapsed / beatDuration);
                     displayedOctaveNumber = Math.floor(secBeatIndex / 8) + 1;
-                    activeSectionLabel.textContent = `${activeSection.name} (Glob #${globalPhraseNumber})`;
+                    activeSectionLabel.textContent = activeSection.isImplicitStart
+                        ? 'Pezzo 1 (Inizio)'
+                        : `${activeSection.name} (Glob #${globalPhraseNumber})`;
                 } else {
-                    activeSectionLabel.textContent = sortedSections.length ? 'Intro (Pre-Pezzi)' : 'Ottava Globale';
+                    activeSectionLabel.textContent = 'Ottava Globale';
                 }
 
                 const activeSecId = activeSection ? activeSection.id : null;
