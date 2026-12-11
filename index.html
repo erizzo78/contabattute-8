@@ -260,7 +260,7 @@
                 </div>
 
                 <!-- Colonna Evidenziata: OTTAVA CORRENTE -->
-                <div id="octave-card" class="sm:col-span-5 bg-gradient-to-b from-amber-500/15 via-zinc-900/90 to-zinc-950/90 border-2 border-amber-500/40 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-between shadow-xl transition-all duration-150">
+                <div id="octave-card" role="button" tabindex="0" title="Clicca o tocca qui per segnare un nuovo pezzo" class="sm:col-span-5 cursor-pointer hover:border-amber-400/80 active:scale-[0.98] bg-gradient-to-b from-amber-500/15 via-zinc-900/90 to-zinc-950/90 border-2 border-amber-500/40 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-between shadow-xl transition-all duration-150">
                     <div class="w-full flex items-center justify-between">
                         <span class="px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-black uppercase tracking-[0.2em]">
                             OTTAVA
@@ -604,9 +604,12 @@
                 liveDetect: {
                     active: false,
                     stream: null,
+                    sourceNode: null,
                     analyser: null,
-                    dataArray: null,
+                    freqArray: null,
+                    timeArray: null,
                     currentOctaveEnergySum: 0,
+                    currentOctaveBassSum: 0,
                     currentOctaveSamples: 0,
                     currentOctaveIndex: -1,
                     octaveHistory: [],
@@ -1232,6 +1235,13 @@
             }
 
             btnAddSection.addEventListener('click', addSectionAtCurrentTime);
+            octaveCard.addEventListener('click', addSectionAtCurrentTime);
+            octaveCard.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addSectionAtCurrentTime();
+                }
+            });
             btnClearSections.addEventListener('click', () => clearAllSections(false));
 
             // --- Analisi Automatica Struttura & Rilevamento Parti (Intro, Strofa, Ritornello...) ---
@@ -1410,9 +1420,12 @@
             async function toggleLiveSectionDetection() {
                 if (state.liveDetect.active) {
                     stopLiveSectionDetection();
-                    showToast('Rilevamento Live disattivato.');
+                    showToast('Microfono spento e Rilevamento Live disattivato.');
                     return;
                 }
+
+                // Assicura che eventuali stream precedenti siano chiusi prima di aprirne uno nuovo
+                stopLiveSectionDetection(true);
 
                 try {
                     const stream = await navigator.mediaDevices.getUserMedia({
@@ -1422,17 +1435,28 @@
                             autoGainControl: false
                         }
                     });
+
+                    // Se l'utente ha ricliccato mentre aspettava il permesso, chiudi subito lo stream
+                    if (state.liveDetect.active) {
+                        stream.getTracks().forEach(t => { t.enabled = false; t.stop(); });
+                        return;
+                    }
+
                     const ctx = getAudioContext();
                     const source = ctx.createMediaStreamSource(stream);
                     const analyser = ctx.createAnalyser();
-                    analyser.fftSize = 1024;
+                    analyser.fftSize = 2048;
+                    analyser.smoothingTimeConstant = 0.4;
                     source.connect(analyser);
 
                     state.liveDetect.active = true;
                     state.liveDetect.stream = stream;
+                    state.liveDetect.sourceNode = source;
                     state.liveDetect.analyser = analyser;
-                    state.liveDetect.dataArray = new Uint8Array(analyser.frequencyBinCount);
+                    state.liveDetect.freqArray = new Uint8Array(analyser.frequencyBinCount);
+                    state.liveDetect.timeArray = new Uint8Array(analyser.fftSize);
                     state.liveDetect.currentOctaveEnergySum = 0;
+                    state.liveDetect.currentOctaveBassSum = 0;
                     state.liveDetect.currentOctaveSamples = 0;
                     state.liveDetect.currentOctaveIndex = -1;
                     state.liveDetect.octaveHistory = [];
@@ -1442,21 +1466,49 @@
                     btnLiveDetect.classList.add('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
                     liveDetectDot.classList.remove('bg-rose-400');
                     liveDetectDot.classList.add('bg-white', 'animate-ping');
-                    liveDetectText.textContent = 'Live Attivo...';
+                    liveDetectText.textContent = 'Live Attivo (Stop)';
                     showToast('Microfono attivo: l\'app rileverà i cambi di sezione durante l\'ascolto!');
                 } catch (err) {
                     console.error('Errore accesso microfono:', err);
+                    stopLiveSectionDetection(true);
                     showToast('Accesso al microfono negato o non disponibile.');
                 }
             }
 
-            function stopLiveSectionDetection() {
-                if (state.liveDetect.stream) {
-                    state.liveDetect.stream.getTracks().forEach(t => t.stop());
-                }
+            function stopLiveSectionDetection(silent = false) {
                 state.liveDetect.active = false;
-                state.liveDetect.stream = null;
-                state.liveDetect.analyser = null;
+
+                if (state.liveDetect.sourceNode) {
+                    try {
+                        state.liveDetect.sourceNode.disconnect();
+                    } catch (e) {}
+                    state.liveDetect.sourceNode = null;
+                }
+
+                if (state.liveDetect.analyser) {
+                    try {
+                        state.liveDetect.analyser.disconnect();
+                    } catch (e) {}
+                    state.liveDetect.analyser = null;
+                }
+
+                if (state.liveDetect.stream) {
+                    try {
+                        state.liveDetect.stream.getTracks().forEach(track => {
+                            track.enabled = false;
+                            track.stop();
+                        });
+                    } catch (e) {}
+                    state.liveDetect.stream = null;
+                }
+
+                state.liveDetect.freqArray = null;
+                state.liveDetect.timeArray = null;
+                state.liveDetect.currentOctaveEnergySum = 0;
+                state.liveDetect.currentOctaveBassSum = 0;
+                state.liveDetect.currentOctaveSamples = 0;
+                state.liveDetect.currentOctaveIndex = -1;
+                state.liveDetect.octaveHistory = [];
 
                 btnLiveDetect.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-300');
                 btnLiveDetect.classList.remove('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
@@ -1468,29 +1520,41 @@
             function processLiveAudioFrame(currentTime, octaveIndex) {
                 if (!state.liveDetect.active || !state.liveDetect.analyser || !isCurrentlyPlaying()) return;
 
-                // Se siamo passati a una nuova ottava, valuta l'energia dell'ottava appena conclusa
+                // Se siamo passati a una nuova ottava, valuta l'energia e i bassi dell'ottava appena conclusa
                 if (state.liveDetect.currentOctaveIndex !== -1 && octaveIndex !== state.liveDetect.currentOctaveIndex) {
-                    if (state.liveDetect.currentOctaveSamples > 5) {
+                    if (state.liveDetect.currentOctaveSamples > 10) {
                         const avgRms = state.liveDetect.currentOctaveEnergySum / state.liveDetect.currentOctaveSamples;
+                        const avgBass = state.liveDetect.currentOctaveBassSum / state.liveDetect.currentOctaveSamples;
                         const history = state.liveDetect.octaveHistory;
-                        history.push({ octave: state.liveDetect.currentOctaveIndex, rms: avgRms, time: currentTime });
+                        history.push({
+                            octave: state.liveDetect.currentOctaveIndex,
+                            rms: avgRms,
+                            bass: avgBass,
+                            time: currentTime
+                        });
 
-                        // Confronta l'ultima ottava con la media delle 2 ottave precedenti
-                        if (history.length >= 3 && (octaveIndex - state.liveDetect.lastSplitOctave) >= 2) {
-                            const prev1 = history[history.length - 2].rms;
-                            const prev2 = history[history.length - 3].rms;
-                            const baseline = Math.max(0.005, (prev1 + prev2) / 2);
-                            const ratio = avgRms / baseline;
+                        // Ignora silenzio ambientale puro (sotto soglia rumore di fondo)
+                        if (avgRms > 0.012 && history.length >= 3 && (octaveIndex - state.liveDetect.lastSplitOctave) >= 2) {
+                            const prev1 = history[history.length - 2];
+                            const prev2 = history[history.length - 3];
+                            const baseRms = Math.max(0.012, (prev1.rms + prev2.rms) / 2);
+                            const baseBass = Math.max(5, (prev1.bass + prev2.bass) / 2);
 
-                            // Cambio significativo di dinamica (+32% esplosione ritornello oppure -28% stacco/bridge)
-                            if (ratio >= 1.32 || ratio <= 0.72) {
+                            const rmsRatio = avgRms / baseRms;
+                            const bassRatio = avgBass / baseBass;
+
+                            // Cambio sezione: ingresso forte di cassa/bassi o variazione netta di dinamica
+                            const isChorusDrop = (rmsRatio >= 1.24 && bassRatio >= 1.22) || rmsRatio >= 1.38;
+                            const isBreakdown = rmsRatio <= 0.68 || (bassRatio <= 0.62 && rmsRatio <= 0.82);
+
+                            if (isChorusDrop || isBreakdown) {
                                 const beatDuration = 60 / state.bpm;
                                 const baseStart = state.offsetSeconds || 0;
                                 const boundaryTime = baseStart + octaveIndex * 8 * beatDuration;
 
                                 if (boundaryTime > baseStart + 1 && !state.sections.some(s => Math.abs(s.startTime - boundaryTime) < 1.5)) {
                                     const pieceNum = state.sections.length + 2;
-                                    const tag = ratio >= 1.32 ? `Ritornello / Crescendo (${pieceNum})` : `Stacco / Strofa (${pieceNum})`;
+                                    const tag = isChorusDrop ? `Ritornello (${pieceNum})` : `Stacco / Strofa (${pieceNum})`;
                                     state.sections.push({
                                         id: Date.now() + Math.random(),
                                         name: tag,
@@ -1505,24 +1569,37 @@
                         }
                     }
                     state.liveDetect.currentOctaveEnergySum = 0;
+                    state.liveDetect.currentOctaveBassSum = 0;
                     state.liveDetect.currentOctaveSamples = 0;
                 }
 
                 state.liveDetect.currentOctaveIndex = octaveIndex;
 
-                // Campiona l'ampiezza istantanea dal microfono
-                state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.dataArray);
+                // 1. Misura energia RMS dal dominio del tempo
+                state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.timeArray);
                 let sumSq = 0;
-                for (let i = 0; i < state.liveDetect.dataArray.length; i++) {
-                    const norm = (state.liveDetect.dataArray[i] - 128) / 128;
+                for (let i = 0; i < state.liveDetect.timeArray.length; i++) {
+                    const norm = (state.liveDetect.timeArray[i] - 128) / 128;
                     sumSq += norm * norm;
                 }
-                const frameRms = Math.sqrt(sumSq / state.liveDetect.dataArray.length);
+                const frameRms = Math.sqrt(sumSq / state.liveDetect.timeArray.length);
+
+                // 2. Misura energia sulle frequenze basse (20Hz - 180Hz: cassa e basso)
+                state.liveDetect.analyser.getByteFrequencyData(state.liveDetect.freqArray);
+                let bassSum = 0;
+                const bassBins = 10; // Primi bin corrispondenti ai sub/bassi
+                for (let i = 1; i <= bassBins; i++) {
+                    bassSum += state.liveDetect.freqArray[i];
+                }
+                const frameBass = bassSum / bassBins;
+
                 state.liveDetect.currentOctaveEnergySum += frameRms;
+                state.liveDetect.currentOctaveBassSum += frameBass;
                 state.liveDetect.currentOctaveSamples++;
             }
 
             btnLiveDetect.addEventListener('click', toggleLiveSectionDetection);
+            window.addEventListener('beforeunload', () => stopLiveSectionDetection(true));
 
             // Helper unificati per tempo corrente, durata e stato play (Locale o Spotify)
             function getCurrentPlaybackTime() {
