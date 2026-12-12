@@ -227,19 +227,19 @@
 
                 <div class="flex items-center gap-2">
                     <div class="bg-zinc-900/90 border border-zinc-800 px-3.5 py-1.5 rounded-full flex items-center gap-2">
-                        <span class="text-xs text-zinc-400 uppercase tracking-wider font-semibold">Tempi Tot:</span>
+                        <span class="text-xs text-zinc-400 uppercase tracking-wider font-semibold">Battiti Tot:</span>
                         <span id="total-beats-counter" class="font-mono font-bold text-sm text-zinc-200">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Area Centrale Principale: Affiancamento TEMPO (1-8) e BATTUTA -->
+            <!-- Area Centrale Principale: Affiancamento BATTITO (1-8) e BATTUTA -->
             <div class="w-full max-w-3xl my-1 sm:my-3 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6 items-stretch select-none z-10">
                 
-                <!-- Colonna Principale: TEMPO (1-8) -->
+                <!-- Colonna Principale: BATTITO (1-8) -->
                 <div class="sm:col-span-7 bg-zinc-950/65 border border-zinc-800/90 rounded-2xl p-4 sm:p-6 flex flex-col items-center justify-between relative">
                     <div class="w-full flex items-center justify-between">
-                        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-zinc-400">Tempo</span>
+                        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-zinc-400">Battito</span>
                         <div id="beat-badge" class="h-6 flex items-center justify-end">
                             <span id="one-indicator" class="hidden px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-400 text-[11px] font-extrabold uppercase tracking-wider">
                                 ★ INIZIO (UNO) ★
@@ -255,7 +255,7 @@
                     </div>
 
                     <div class="text-[11px] font-mono text-zinc-500 uppercase tracking-widest">
-                        Conteggio 1 — 8
+                        Conteggio 1 — 8 Battiti
                     </div>
                 </div>
 
@@ -278,7 +278,7 @@
                     </div>
 
                     <div class="w-full pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs font-mono">
-                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Battuta (8 tempi)</span>
+                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[155px]">Battuta (8 battiti)</span>
                         <span>Tot: <strong id="total-octaves-counter" class="text-amber-300">-</strong></span>
                     </div>
                 </div>
@@ -358,7 +358,7 @@
                             <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
                             <span id="saved-structure-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Salvata</span>
                         </div>
-                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di battute (1 battuta = 8 tempi)</p>
+                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di battute (1 battuta = 8 battiti)</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -447,10 +447,16 @@
                 </div>
 
                 <!-- Pulsante principale Imposta 1 qui -->
-                <button id="btn-set-downbeat" class="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-zinc-950 font-black text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                    <span>IMPOSTA "1" QUI</span>
-                </button>
+                <div class="flex gap-2">
+                    <button id="btn-set-downbeat" class="flex-1 py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-zinc-950 font-black text-sm shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <span>IMPOSTA "1" QUI</span>
+                    </button>
+                    <button id="btn-auto-downbeat" type="button" title="Individua automaticamente il primo battito (1) del brano" class="py-3.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 border border-amber-500/40 text-amber-300 font-bold text-xs transition flex items-center justify-center gap-1.5 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        <span>Auto "1"</span>
+                    </button>
+                </div>
 
                 <!-- Micro-regolazione fine dell'offset -->
                 <div class="flex items-center justify-between gap-1.5">
@@ -587,6 +593,7 @@
             const btnLookupBpm = document.getElementById('btn-lookup-bpm');
             const btnWebBpm = document.getElementById('btn-web-bpm');
             const btnSetDownbeat = document.getElementById('btn-set-downbeat');
+            const btnAutoDownbeat = document.getElementById('btn-auto-downbeat');
             const btnResetOffset = document.getElementById('btn-reset-offset');
             const offsetDisplay = document.getElementById('offset-display');
             const btnToggleClick = document.getElementById('btn-toggle-click');
@@ -641,7 +648,8 @@
                     durationSec: 0,
                     anchorTrackSec: 0,
                     anchorPerfMs: 0,
-                    pollTimer: null
+                    pollTimer: null,
+                    lastAnalysis: null
                 }
             };
 
@@ -805,12 +813,12 @@
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
 
-                    // Frequenza diversa sull'1 (acuto), sul 5 (medio) e sugli altri tempi (grave)
+                    // Frequencies: 1 (acuto), 5 (medio), altri battiti (grave)
                     if (beatInEight === 1) {
                         osc.frequency.setValueAtTime(1320, now); // Mi6 brillante per l'1
                         osc.type = 'triangle';
                     } else if (beatInEight === 5) {
-                        osc.frequency.setValueAtTime(990, now);  // Si5 per il 5 (metà frase)
+                        osc.frequency.setValueAtTime(990, now);  // Si5 per il 5 (metà battuta)
                         osc.type = 'sine';
                     } else {
                         osc.frequency.setValueAtTime(740, now);  // Fa#5 per 2,3,4,6,7,8
@@ -832,7 +840,7 @@
                 }
             }
 
-            // --- Generazione Traccia Demo Integrata (WAV sintetica con beat chiaro a 8 tempi) ---
+            // --- Generazione Traccia Demo Integrata (WAV sintetica con beat chiaro a 8 battiti) ---
             function generateAndLoadDemoTrack() {
                 const demoBpm = parseFloat(bpmInput.value) || 120;
                 setBpm(demoBpm, null, true);
@@ -840,12 +848,12 @@
 
                 const sampleRate = 44100;
                 const beatDuration = 60 / demoBpm;
-                const totalBeats = 64; // 8 battute da 8 tempi (~32 secondi a 120 BPM)
+                const totalBeats = 64; // 8 battute da 8 battiti (~32 secondi a 120 BPM)
                 const duration = totalBeats * beatDuration;
                 const numSamples = Math.floor(sampleRate * duration);
                 const buffer = new Float32Array(numSamples);
 
-                // Sintesi batteria + basso + accordo sull'1 di ogni frase da 8
+                // Sintesi batteria + basso + accordo sull'1 di ogni battuta da 8 battiti
                 for (let beat = 0; beat < totalBeats; beat++) {
                     const beatStartSample = Math.floor(beat * beatDuration * sampleRate);
                     const beatIn8 = (beat % 8) + 1;
@@ -853,7 +861,7 @@
                     const isMidPhrase = beatIn8 === 5;
                     const isSnare = beatIn8 === 3 || beatIn8 === 7;
 
-                    // 1. Cassa (Kick) su tutti i tempi (più potente sull'1)
+                    // 1. Cassa (Kick) su tutti i battiti (più potente sull'1)
                     const kickLen = Math.floor(sampleRate * 0.22);
                     for (let i = 0; i < kickLen && beatStartSample + i < numSamples; i++) {
                         const t = i / sampleRate;
@@ -1112,7 +1120,7 @@
                 return Math.max(0.5, Math.round((span / beatDuration) / 8 * 2) / 2);
             }
 
-            // Modifica la durata di una sezione impostando un nuovo numero di battute (1 battuta = 8 tempi)
+            // Modifica la durata di una sezione impostando un nuovo numero di battute (1 battuta = 8 battiti)
             // e ricalcola di conseguenza i confini delle sezioni successive
             function updateSectionOctaves(sectionIndex, newOctaves) {
                 const parsedOctaves = parseFloat(newOctaves);
@@ -1162,7 +1170,7 @@
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
                 saveCurrentSongStructure(true);
-                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} battute (${parsedOctaves * 8} tempi)`);
+                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} battute (${parsedOctaves * 8} battiti)`);
             }
 
             function addSectionAtCurrentTime() {
@@ -1174,7 +1182,7 @@
                 const beatDuration = 60 / state.bpm;
                 const baseStart = state.offsetSeconds || 0;
 
-                // Aggancia al tempo più vicino se si è già dopo il punto "1" per precisione ritmica
+                // Aggancia al battito più vicino se si è già dopo il punto "1" per precisione ritmica
                 let snappedTime = cur;
                 if (cur >= baseStart) {
                     const beatsFromStart = Math.round((cur - baseStart) / beatDuration);
@@ -1306,7 +1314,7 @@
                         ${headerHtml}
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
                             <span class="font-mono text-xs text-zinc-400 whitespace-nowrap">${formatTime(start)} → ${formatTime(end)}</span>
-                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di battute da 8 tempi del pezzo">
+                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di battute da 8 battiti del pezzo">
                                 <button type="button" class="btn-oct-minus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">-</button>
                                 <input type="number" step="0.5" min="0.5" max="200" value="${octavesCount}" aria-label="Numero battute"
                                     class="input-oct-count w-11 text-center bg-transparent font-mono text-xs font-black text-amber-400 focus:outline-none">
@@ -1389,7 +1397,7 @@
                     return;
                 }
 
-                // Modalità Spotify: suddivisione regolare strutturale ogni 4 battute (32 tempi)
+                // Modalità Spotify: suddivisione regolare strutturale ogni 4 battute (32 battiti)
                 if (state.mode === 'spotify' || !state.decodedAudioBuffer) {
                     clearAllSections(true, false);
                     const totalOctaves = Math.floor((totalDur - baseStart) / octaveDuration);
@@ -1597,6 +1605,7 @@
                     liveDetectDot.classList.remove('bg-rose-400');
                     liveDetectDot.classList.add('bg-white', 'animate-ping');
                     liveDetectText.textContent = 'Live Attivo (Stop)';
+                    state.liveDetect.autoDownbeatDone = false;
                     showToast('Microfono attivo: l\'app rileverà i cambi di sezione durante l\'ascolto!');
                 } catch (err) {
                     console.error('Errore accesso microfono:', err);
@@ -1650,7 +1659,23 @@
             function processLiveAudioFrame(currentTime, octaveIndex) {
                 if (!state.liveDetect.active || !state.liveDetect.analyser || !isCurrentlyPlaying()) return;
 
-                // Se siamo passati a una nuova battuta (8 tempi), valuta l'energia e i bassi della battuta appena conclusa
+                // 1. Misura energia RMS dal dominio del tempo
+                state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.timeArray);
+                let sumSq = 0;
+                for (let i = 0; i < state.liveDetect.timeArray.length; i++) {
+                    const norm = (state.liveDetect.timeArray[i] - 128) / 128;
+                    sumSq += norm * norm;
+                }
+                const frameRms = Math.sqrt(sumSq / state.liveDetect.timeArray.length);
+
+                // Se siamo in modalità Spotify con offset ancora a 0 e rileviamo il primo colpo netto di cassa/musica, aggancia l'"1" live
+                if (state.mode === 'spotify' && state.offsetSeconds === 0 && !state.liveDetect.autoDownbeatDone && currentTime < 15 && frameRms > 0.085) {
+                    state.liveDetect.autoDownbeatDone = true;
+                    setOffset(currentTime, true);
+                    showToast(`Punto "1" agganciato dal vivo a ${currentTime.toFixed(2)}s!`);
+                }
+
+                // Se siamo passati a una nuova battuta (8 battiti), valuta l'energia e i bassi della battuta appena conclusa
                 if (state.liveDetect.currentOctaveIndex !== -1 && octaveIndex !== state.liveDetect.currentOctaveIndex) {
                     if (state.liveDetect.currentOctaveSamples > 10) {
                         const avgRms = state.liveDetect.currentOctaveEnergySum / state.liveDetect.currentOctaveSamples;
@@ -1705,15 +1730,6 @@
                 }
 
                 state.liveDetect.currentOctaveIndex = octaveIndex;
-
-                // 1. Misura energia RMS dal dominio del tempo
-                state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.timeArray);
-                let sumSq = 0;
-                for (let i = 0; i < state.liveDetect.timeArray.length; i++) {
-                    const norm = (state.liveDetect.timeArray[i] - 128) / 128;
-                    sumSq += norm * norm;
-                }
-                const frameRms = Math.sqrt(sumSq / state.liveDetect.timeArray.length);
 
                 // 2. Misura energia sulle frequenze basse (20Hz - 180Hz: cassa e basso)
                 state.liveDetect.analyser.getByteFrequencyData(state.liveDetect.freqArray);
@@ -1785,7 +1801,7 @@
 
                 precountIndicator.classList.add('hidden');
 
-                // Calcolo tempo corrente (0-indexed)
+                // Calcolo battito corrente (0-indexed)
                 const safeElapsed = Math.max(0, elapsedFromDownbeat);
                 const totalBeatIndex = Math.floor(safeElapsed / beatDuration);
                 const beatInEight = (totalBeatIndex % 8) + 1; // 1 .. 8
@@ -1813,7 +1829,7 @@
                         ? 'Pezzo 1 (Inizio)'
                         : `${activeSection.name} (Glob #${globalPhraseNumber})`;
                 } else {
-                    activeSectionLabel.textContent = 'Battuta (8 tempi)';
+                    activeSectionLabel.textContent = 'Battuta (8 battiti)';
                 }
 
                 const activeSecId = activeSection ? activeSection.id : null;
@@ -1822,7 +1838,7 @@
                     renderSectionsUI(activeSecId);
                 }
 
-                // Se siamo passati a un nuovo tempo
+                // Se siamo passati a un nuovo battito
                 if (totalBeatIndex !== state.lastTriggeredTotalBeat) {
                     state.lastTriggeredTotalBeat = totalBeatIndex;
 
@@ -1831,7 +1847,7 @@
                     phraseCounter.textContent = displayedOctaveNumber;
                     totalBeatsCounter.textContent = totalBeatIndex + 1;
 
-                    // Stile speciale sull'1 (scatto nuova battuta da 8 tempi) vs 2-8
+                    // Stile speciale sull'1 (scatto nuova battuta da 8 battiti) vs 2-8
                     if (beatInEight === 1) {
                         bigBeatNumber.className = 'my-2 font-mono font-black text-[6.5rem] sm:text-[9.5rem] leading-none tracking-tighter text-rose-500 beat-pop-one transition-transform duration-75';
                         oneIndicator.classList.remove('hidden');
@@ -2333,6 +2349,163 @@
                 }
             }
 
+            // Individua automaticamente il primo battito ("1" / Downbeat) dai dati di analisi Spotify o dal buffer audio
+            function detectDownbeatFromSpotifyAnalysis(analysis) {
+                if (!analysis) return null;
+
+                // 1. Cerca la prima battuta musicale forte (bar) con confidenza adeguata dopo eventuale silenzio iniziale
+                const bars = Array.isArray(analysis.bars) ? analysis.bars : [];
+                const sections = Array.isArray(analysis.sections) ? analysis.sections : [];
+                const beats = Array.isArray(analysis.beats) ? analysis.beats : [];
+                const segments = Array.isArray(analysis.segments) ? analysis.segments : [];
+
+                // Trova il primo istante in cui l'audio supera la soglia di silenzio (-42 dB)
+                let firstAudibleStart = 0;
+                for (let i = 0; i < segments.length; i++) {
+                    if ((segments[i].loudness_max ?? -60) > -42) {
+                        firstAudibleStart = segments[i].start || 0;
+                        break;
+                    }
+                }
+
+                // Se esiste una sezione musicale principale dopo una breve introduzione ambientale (< 12s), usa la prima bar allineata
+                const validBar = bars.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08) && (b.confidence ?? 0.5) >= 0.25)
+                    || bars.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08));
+
+                if (validBar && typeof validBar.start === 'number') {
+                    return validBar.start;
+                }
+
+                // Fallback sui singoli beats di Spotify
+                const validBeat = beats.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08));
+                if (validBeat && typeof validBeat.start === 'number') {
+                    return validBeat.start;
+                }
+
+                // Fallback sull'inizio della prima sezione udibile
+                const validSec = sections.find(s => (s.loudness ?? -60) > -45);
+                if (validSec && typeof validSec.start === 'number') {
+                    return validSec.start;
+                }
+
+                return firstAudibleStart > 0.05 ? firstAudibleStart : null;
+            }
+
+            function detectDownbeatFromAudioBuffer(audioBuffer) {
+                if (!audioBuffer) return null;
+                const sr = audioBuffer.sampleRate;
+                const channel = audioBuffer.getChannelData(0);
+                const beatDuration = 60 / state.bpm;
+                const maxSearchSamples = Math.min(channel.length, Math.floor(sr * 25)); // Analizza i primi 25 secondi
+
+                // 1. Trova il primo attacco sonoro significativo (superamento soglia silenzio iniziale)
+                const winSize = Math.floor(sr * 0.01); // finestre da 10ms
+                let peakGlobal = 0;
+                for (let i = 0; i < maxSearchSamples; i += 4) {
+                    const v = Math.abs(channel[i]);
+                    if (v > peakGlobal) peakGlobal = v;
+                }
+                const threshold = Math.max(0.015, peakGlobal * 0.12);
+
+                let firstOnsetSec = 0;
+                for (let i = 0; i < maxSearchSamples - winSize; i += winSize) {
+                    let sumSq = 0;
+                    for (let j = 0; j < winSize; j++) {
+                        const s = channel[i + j];
+                        sumSq += s * s;
+                    }
+                    const rms = Math.sqrt(sumSq / winSize);
+                    if (rms >= threshold) {
+                        firstOnsetSec = i / sr;
+                        break;
+                    }
+                }
+
+                // 2. Raffina la fase all'interno di un ciclo di 1 battito (beatDuration) cercando i picchi di energia sulle basse frequenze
+                const phases = 32;
+                let bestPhase = 0;
+                let bestScore = -1;
+                const testBeats = Math.min(16, Math.floor((maxSearchSamples / sr - firstOnsetSec) / beatDuration));
+
+                if (testBeats >= 4) {
+                    for (let p = 0; p < phases; p++) {
+                        const candidateOffset = firstOnsetSec + (p / phases) * beatDuration;
+                        let score = 0;
+                        for (let b = 0; b < testBeats; b++) {
+                            const centerSample = Math.floor((candidateOffset + b * beatDuration) * sr);
+                            const sliceLen = Math.floor(sr * 0.035);
+                            let energy = 0;
+                            for (let k = 0; k < sliceLen && centerSample + k < channel.length; k++) {
+                                const val = channel[centerSample + k];
+                                energy += val * val;
+                            }
+                            // Peso leggermente maggiore sui battiti 1 e 5 della battuta da 8
+                            const weight = (b % 8 === 0) ? 1.35 : (b % 4 === 0 ? 1.15 : 1.0);
+                            score += energy * weight;
+                        }
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestPhase = candidateOffset;
+                        }
+                    }
+                    return bestPhase;
+                }
+
+                return firstOnsetSec;
+            }
+
+            async function autoDetectDownbeat(silent = false) {
+                if (!state.isLoaded) {
+                    if (!silent) showToast('Carica prima una traccia audio o avvia Spotify!');
+                    return false;
+                }
+
+                if (state.mode === 'spotify') {
+                    // Usa l'analisi già scaricata o richiedila a Spotify
+                    let analysis = state.spotify.lastAnalysis;
+                    if (!analysis && state.spotify.trackId) {
+                        try {
+                            const res = await spotifyApiFetch(`https://api.spotify.com/v1/audio-analysis/${state.spotify.trackId}`);
+                            if (res && res.ok) {
+                                analysis = await res.json();
+                                state.spotify.lastAnalysis = analysis;
+                            }
+                        } catch (e) {}
+                    }
+
+                    const detectedSec = detectDownbeatFromSpotifyAnalysis(analysis);
+                    if (detectedSec !== null && !isNaN(detectedSec)) {
+                        setOffset(detectedSec);
+                        if (!silent) showToast(`Punto "1" Spotify rilevato automaticamente a ${state.offsetSeconds.toFixed(2)}s!`);
+                        return true;
+                    }
+
+                    // Fallback intelligente: se Spotify non fornisce audio-analysis, riallinea l'"1" al battito corrente o attiva il microfono
+                    if (!silent) {
+                        if (!state.liveDetect.active) {
+                            showToast('Analisi Spotify limitata: attivo il Rilevamento Live dal microfono per agganciare l\'"1"!');
+                            toggleLiveSectionDetection();
+                        } else {
+                            showToast('Microfono già in ascolto: al prossimo ingresso musicale aggancerà l\'"1".');
+                        }
+                    }
+                    return false;
+                }
+
+                // Analisi locale da AudioBuffer decodificato
+                const detectedLocalSec = detectDownbeatFromAudioBuffer(state.decodedAudioBuffer);
+                if (detectedLocalSec !== null && !isNaN(detectedLocalSec)) {
+                    setOffset(detectedLocalSec);
+                    if (!silent) showToast(`Punto "1" rilevato automaticamente a ${state.offsetSeconds.toFixed(2)}s!`);
+                    return true;
+                }
+
+                if (!silent) showToast('Impossibile determinare automaticamente il punto "1".');
+                return false;
+            }
+
+            btnAutoDownbeat.addEventListener('click', () => autoDetectDownbeat(false));
+
             btnSetDownbeat.addEventListener('click', () => {
                 if (!state.isLoaded) {
                     showToast('Carica prima una traccia audio o la demo!');
@@ -2614,8 +2787,9 @@
                 }
             }
 
-            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc, previewUrl, skipBpmLookup = false) {
+            async function fetchSpotifyTrackFeaturesAndAnalysis(trackId, trackName, artistName, isrc, previewUrl, skipBpmLookup = false, hasSavedStructure = false) {
                 let bpmFound = skipBpmLookup;
+                state.spotify.lastAnalysis = null;
 
                 // 1. Prova prima dall'endpoint ufficiale Spotify (funziona per app con permessi estesi)
                 if (!bpmFound) {
@@ -2639,11 +2813,22 @@
                     bpmFound = await lookupPublicBpmDatabase(trackName, artistName, isrc, previewUrl, true);
                 }
 
-                // 3. Prova a leggere l'inviluppo sonoro da Audio Analysis per disegnare la forma d'onda reale
+                // 3. Prova a leggere l'inviluppo sonoro e il primo battito ("1") da Audio Analysis
                 try {
                     const analRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-analysis/${trackId}`);
                     if (analRes && analRes.ok) {
                         const analysis = await analRes.json();
+                        state.spotify.lastAnalysis = analysis;
+
+                        // Se non c'è già una struttura salvata per questo brano, individua automaticamente l'"1" (downbeat)
+                        if (!hasSavedStructure) {
+                            const autoOne = detectDownbeatFromSpotifyAnalysis(analysis);
+                            if (autoOne !== null && !isNaN(autoOne)) {
+                                setOffset(autoOne, true);
+                                showToast(`Punto "1" Spotify individuato automaticamente a ${state.offsetSeconds.toFixed(2)}s`);
+                            }
+                        }
+
                         if (analysis.segments && analysis.segments.length > 0) {
                             const segs = analysis.segments;
                             const bars = 240;
@@ -2727,7 +2912,7 @@
 
                         const trackKey = buildTrackStorageKey('spotify', item.id, `${item.name} — ${artists}`);
                         const restored = loadSavedSongStructure(trackKey);
-                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl, restored);
+                        fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl, restored, restored);
                     }
 
                     // Calcolo posizione sincronizzata compensando la latenza di rete
