@@ -190,7 +190,7 @@
                 </div>
 
                 <div class="text-xs text-zinc-400 bg-zinc-950 p-3.5 rounded-xl border border-zinc-800 leading-relaxed">
-                    Avvia un brano qualsiasi su <strong>Spotify</strong> (Desktop, Smartphone o Web Player): il conteggio <strong>1–8</strong>, le <strong>Ottave</strong> e i <strong>BPM</strong> si allineeranno automaticamente.
+                    Avvia un brano qualsiasi su <strong>Spotify</strong> (Desktop, Smartphone o Web Player): il conteggio <strong>1–8</strong>, le <strong>Battute</strong> e i <strong>BPM</strong> si allineeranno automaticamente.
                 </div>
 
                 <button id="btn-spotify-disconnect" type="button" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-rose-950/60 hover:text-rose-400 border border-zinc-700 text-zinc-300 font-semibold text-xs transition">
@@ -212,7 +212,7 @@
     <!-- Contenuto Principale -->
     <main id="drop-zone" class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 sm:py-6 flex flex-col gap-5 sm:gap-6">
 
-        <!-- Sezione 1: Display Gigante Conteggio 1-8 & Ottava -->
+        <!-- Sezione 1: Display Gigante Conteggio 1-8 & Battuta -->
         <section class="glass-panel rounded-3xl p-5 sm:p-8 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl">
             <!-- Bagliore ambientale dinamico -->
             <div id="ambient-glow" class="absolute inset-0 opacity-0 transition-opacity duration-150 pointer-events-none bg-radial from-rose-500/20 via-transparent to-transparent"></div>
@@ -278,7 +278,7 @@
                     </div>
 
                     <div class="w-full pt-2 border-t border-amber-500/20 flex items-center justify-between text-xs font-mono">
-                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Battuta Globale</span>
+                        <span id="active-section-label" class="text-amber-300 font-bold truncate max-w-[140px]">Battuta (8 tempi)</span>
                         <span>Tot: <strong id="total-octaves-counter" class="text-amber-300">-</strong></span>
                     </div>
                 </div>
@@ -358,7 +358,7 @@
                             <h2 class="text-sm font-bold uppercase tracking-wider text-zinc-200">Suddivisione in Pezzi / Sezioni</h2>
                             <span id="saved-structure-badge" class="hidden px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">Salvata</span>
                         </div>
-                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di battute (salvataggio automatico)</p>
+                        <p class="text-[11px] text-zinc-400">Premi TAP per dividere o regola direttamente il numero di battute (1 battuta = 8 tempi)</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
@@ -762,7 +762,7 @@
 
             btnSaveStructure.addEventListener('click', () => saveCurrentSongStructure(false));
 
-            // --- Inizializzazione UI: 8 Indicatori di Battuta ---
+            // --- Inizializzazione UI: 8 Indicatori di Tempo ---
             const beatDots = [];
             for (let i = 1; i <= 8; i++) {
                 const dot = document.createElement('div');
@@ -840,7 +840,7 @@
 
                 const sampleRate = 44100;
                 const beatDuration = 60 / demoBpm;
-                const totalBeats = 64; // 8 frasi da 8 battute (~32 secondi a 120 BPM)
+                const totalBeats = 64; // 8 battute da 8 tempi (~32 secondi a 120 BPM)
                 const duration = totalBeats * beatDuration;
                 const numSamples = Math.floor(sampleRate * duration);
                 const buffer = new Float32Array(numSamples);
@@ -853,7 +853,7 @@
                     const isMidPhrase = beatIn8 === 5;
                     const isSnare = beatIn8 === 3 || beatIn8 === 7;
 
-                    // 1. Cassa (Kick) su tutti i battiti (più potente sull'1)
+                    // 1. Cassa (Kick) su tutti i tempi (più potente sull'1)
                     const kickLen = Math.floor(sampleRate * 0.22);
                     for (let i = 0; i < kickLen && beatStartSample + i < numSamples; i++) {
                         const t = i / sampleRate;
@@ -887,7 +887,7 @@
                         }
                     }
 
-                    // 4. Accordo Synth caldo sull'1 di ogni frase da 8 per riconoscere subito l'inizio blocco
+                    // 4. Accordo Synth caldo sull'1 di ogni battuta da 8 per riconoscere subito l'inizio blocco
                     if (isPhraseStart || isMidPhrase) {
                         const chordLen = Math.floor(sampleRate * (beatDuration * 1.8));
                         const freqs = isPhraseStart ? [261.63, 329.63, 392.00, 493.88] : [220.00, 261.63, 329.63, 392.00];
@@ -1112,7 +1112,7 @@
                 return Math.max(0.5, Math.round((span / beatDuration) / 8 * 2) / 2);
             }
 
-            // Modifica la durata di una sezione impostando un nuovo numero di ottave
+            // Modifica la durata di una sezione impostando un nuovo numero di battute (1 battuta = 8 tempi)
             // e ricalcola di conseguenza i confini delle sezioni successive
             function updateSectionOctaves(sectionIndex, newOctaves) {
                 const parsedOctaves = parseFloat(newOctaves);
@@ -1162,7 +1162,7 @@
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
                 saveCurrentSongStructure(true);
-                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} battute`);
+                showToast(`Durata "${effectiveSections[sectionIndex].name}" impostata a ${parsedOctaves} battute (${parsedOctaves * 8} tempi)`);
             }
 
             function addSectionAtCurrentTime() {
@@ -1174,7 +1174,7 @@
                 const beatDuration = 60 / state.bpm;
                 const baseStart = state.offsetSeconds || 0;
 
-                // Aggancia al battito più vicino se si è già dopo il punto "1" per precisione ritmica
+                // Aggancia al tempo più vicino se si è già dopo il punto "1" per precisione ritmica
                 let snappedTime = cur;
                 if (cur >= baseStart) {
                     const beatsFromStart = Math.round((cur - baseStart) / beatDuration);
@@ -1306,12 +1306,12 @@
                         ${headerHtml}
                         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
                             <span class="font-mono text-xs text-zinc-400 whitespace-nowrap">${formatTime(start)} → ${formatTime(end)}</span>
-                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di battute del pezzo">
+                            <div class="section-octaves-editor ml-auto flex items-center gap-1 bg-amber-500/10 border border-amber-500/30 rounded-lg px-1.5 py-1 shrink-0" title="Modifica numero di battute da 8 tempi del pezzo">
                                 <button type="button" class="btn-oct-minus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">-</button>
                                 <input type="number" step="0.5" min="0.5" max="200" value="${octavesCount}" aria-label="Numero battute"
                                     class="input-oct-count w-11 text-center bg-transparent font-mono text-xs font-black text-amber-400 focus:outline-none">
                                 <button type="button" class="btn-oct-plus w-6 h-6 rounded bg-zinc-900/90 hover:bg-zinc-800 text-amber-300 font-mono font-bold text-xs flex items-center justify-center transition">+</button>
-                                <span class="text-[10px] font-mono font-semibold text-amber-300/80 pl-0.5 pr-1">bat</span>
+                                <span class="text-[10px] font-mono font-semibold text-amber-300/80 pl-0.5 pr-1">bat (×8)</span>
                             </div>
                         </div>
                     `;
@@ -1331,7 +1331,7 @@
                         updateBeatDisplay();
                     });
 
-                    // Listener per modifica numero di ottave (pulsanti - / + e input numerico)
+                    // Listener per modifica numero di battute (pulsanti - / + e input numerico)
                     const octInput = card.querySelector('.input-oct-count');
                     card.querySelector('.btn-oct-minus').addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -1423,7 +1423,7 @@
                     return;
                 }
 
-                // 1. Calcola energia RMS e brillantezza (differenza campioni adiacenti) per ogni singola ottava
+                // 1. Calcola energia RMS e brillantezza (differenza campioni adiacenti) per ogni singola battuta
                 const octaveMetrics = [];
                 for (let o = 0; o < numOctaves; o++) {
                     const startSample = Math.floor((baseStart + o * octaveDuration) * sr);
@@ -1459,7 +1459,7 @@
                     m.normBright = (m.brightness - minBright) / Math.max(0.001, maxBright - minBright);
                 });
 
-                // 2. Calcola il grado di cambiamento (novelty) su confini multipli di 2 ottave (tipico della musica pop/dance)
+                // 2. Calcola il grado di cambiamento (novelty) su confini multipli di 2 battute (tipico della musica pop/dance)
                 const boundaries = [];
                 for (let o = 2; o <= numOctaves - 2; o += 2) {
                     const prevStart = Math.max(0, o - 2);
@@ -1488,7 +1488,7 @@
                     boundaries.push({ octave: o, novelty, deltaRms, nextRms });
                 }
 
-                // Seleziona i cambiamenti più significativi mantenendo almeno 2 ottave di distanza
+                // Seleziona i cambiamenti più significativi mantenendo almeno 2 battute di distanza
                 const avgNovelty = boundaries.reduce((acc, b) => acc + b.novelty, 0) / Math.max(1, boundaries.length);
                 const threshold = Math.max(0.18, avgNovelty * 0.95);
 
@@ -1650,7 +1650,7 @@
             function processLiveAudioFrame(currentTime, octaveIndex) {
                 if (!state.liveDetect.active || !state.liveDetect.analyser || !isCurrentlyPlaying()) return;
 
-                // Se siamo passati a una nuova ottava, valuta l'energia e i bassi dell'ottava appena conclusa
+                // Se siamo passati a una nuova battuta (8 tempi), valuta l'energia e i bassi della battuta appena conclusa
                 if (state.liveDetect.currentOctaveIndex !== -1 && octaveIndex !== state.liveDetect.currentOctaveIndex) {
                     if (state.liveDetect.currentOctaveSamples > 10) {
                         const avgRms = state.liveDetect.currentOctaveEnergySum / state.liveDetect.currentOctaveSamples;
@@ -1785,7 +1785,7 @@
 
                 precountIndicator.classList.add('hidden');
 
-                // Calcolo battuta corrente (0-indexed)
+                // Calcolo tempo corrente (0-indexed)
                 const safeElapsed = Math.max(0, elapsedFromDownbeat);
                 const totalBeatIndex = Math.floor(safeElapsed / beatDuration);
                 const beatInEight = (totalBeatIndex % 8) + 1; // 1 .. 8
@@ -1794,7 +1794,7 @@
                 // Analisi audio dal microfono in tempo reale se Rilevamento Live è attivo
                 processLiveAudioFrame(currentTime, globalPhraseNumber - 1);
 
-                // Determina eventuale sezione attiva e ottava relativa al pezzo corrente
+                // Determina eventuale sezione attiva e battuta relativa al pezzo corrente
                 const effectiveSections = getEffectiveSections();
                 let activeSection = null;
                 for (let i = effectiveSections.length - 1; i >= 0; i--) {
@@ -1813,7 +1813,7 @@
                         ? 'Pezzo 1 (Inizio)'
                         : `${activeSection.name} (Glob #${globalPhraseNumber})`;
                 } else {
-                    activeSectionLabel.textContent = 'Battuta Globale';
+                    activeSectionLabel.textContent = 'Battuta (8 tempi)';
                 }
 
                 const activeSecId = activeSection ? activeSection.id : null;
@@ -1822,22 +1822,22 @@
                     renderSectionsUI(activeSecId);
                 }
 
-                // Se siamo passati a una nuova battuta
+                // Se siamo passati a un nuovo tempo
                 if (totalBeatIndex !== state.lastTriggeredTotalBeat) {
                     state.lastTriggeredTotalBeat = totalBeatIndex;
 
-                    // Aggiorna numero grande e ottava
+                    // Aggiorna numero grande e battuta
                     bigBeatNumber.textContent = beatInEight;
                     phraseCounter.textContent = displayedOctaveNumber;
                     totalBeatsCounter.textContent = totalBeatIndex + 1;
 
-                    // Stile speciale sull'1 (scatto nuova ottava) vs 2-8
+                    // Stile speciale sull'1 (scatto nuova battuta da 8 tempi) vs 2-8
                     if (beatInEight === 1) {
                         bigBeatNumber.className = 'my-2 font-mono font-black text-[6.5rem] sm:text-[9.5rem] leading-none tracking-tighter text-rose-500 beat-pop-one transition-transform duration-75';
                         oneIndicator.classList.remove('hidden');
                         ambientGlow.style.opacity = '1';
 
-                        // Evidenziazione forte sul riquadro Ottava
+                        // Evidenziazione forte sul riquadro Battuta
                         octaveCard.classList.add('octave-pop');
                         octaveNewBadge.classList.remove('opacity-0');
 
@@ -1858,7 +1858,7 @@
                         bigBeatNumber.classList.remove('beat-pop-one', 'beat-pop-regular');
                     }, 90);
 
-                    // Illumina i 8 pallini/blocchi in sequenza
+                    // Illumina gli 8 pallini/blocchi in sequenza
                     highlightBeatDot(beatInEight);
 
                     // Suona click metronomico se in riproduzione e attivo
