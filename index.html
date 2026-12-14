@@ -217,7 +217,7 @@
             <!-- Bagliore ambientale dinamico -->
             <div id="ambient-glow" class="absolute inset-0 opacity-0 transition-opacity duration-150 pointer-events-none bg-radial from-rose-500/20 via-transparent to-transparent"></div>
 
-            <!-- Barra superiore info traccia & Tempi Totali -->
+            <!-- Barra superiore info traccia & Battiti Totali -->
             <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-5 z-10">
                 <div class="flex items-center gap-2 bg-zinc-900/90 border border-zinc-800 px-3.5 py-1.5 rounded-full max-w-full">
                     <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-600 shrink-0"></span>
@@ -362,9 +362,12 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button id="btn-live-detect" type="button" title="Ascolta dal microfono durante la riproduzione (ideale per Spotify) e divide i pezzi in tempo reale" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-xs font-bold text-rose-300 border border-rose-500/40 transition flex items-center gap-1.5">
+                    <button id="btn-live-detect" type="button" title="Analizza il brano in tempo reale (Player Interno, Audio Scheda/Sistema o Microfono)" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-xs font-bold text-rose-300 border border-rose-500/40 transition flex items-center gap-2">
                         <span id="live-detect-dot" class="w-2 h-2 rounded-full bg-rose-400"></span>
                         <span id="live-detect-text">Rilevamento Live</span>
+                        <span id="live-level-meter" class="hidden w-10 h-2 bg-zinc-950/80 rounded-full overflow-hidden border border-white/20">
+                            <span id="live-level-bar" class="block h-full w-0 bg-emerald-400 transition-all duration-75"></span>
+                        </span>
                     </button>
                     <button id="btn-auto-sections" type="button" title="Analizza automaticamente l'audio e rileva le sezioni del brano" class="px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-xs font-bold text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
@@ -380,6 +383,27 @@
                     <button id="btn-add-section" type="button" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-black text-xs sm:text-sm shadow-lg shadow-violet-600/25 transition flex items-center gap-2 select-none">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                         <span>TAP: NUOVO PEZZO</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pannello Selezione Sorgente Rilevamento Live -->
+            <div id="live-source-picker" class="hidden rounded-xl bg-zinc-950/90 border border-rose-500/35 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-zinc-300">
+                    <span class="font-bold text-white block">Scegli la sorgente audio per il Rilevamento Live:</span>
+                    <span class="text-[11px] text-zinc-400">Per Spotify Web/Desktop seleziona <strong>Audio Scheda / Sistema</strong> (spunta "Condividi audio" nella finestra del browser).</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-live-system" type="button" class="px-3 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-bold transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        <span>Audio Scheda / Sistema</span>
+                    </button>
+                    <button id="btn-live-mic" type="button" class="px-3 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-bold transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                        <span>Microfono</span>
+                    </button>
+                    <button id="btn-live-cancel-picker" type="button" class="px-2.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-xs font-semibold transition">
+                        Annulla
                     </button>
                 </div>
             </div>
@@ -515,8 +539,8 @@
         /**
          * ContaBattute 8 - Motore Audio & Sincronizzazione Ritmica
          * Gestisce riproduzione, generazione traccia demo, analisi forma d'onda,
-         * calcolo preciso del conteggio da 1 a 8, sintesi del click metronomico
-         * e salvataggio/ripristino delle strutture dei brani.
+         * calcolo preciso del conteggio da 1 a 8, rilevamento live/automatico delle sezioni,
+         * sintesi del click metronomico e salvataggio/ripristino delle strutture dei brani.
          */
         document.addEventListener('DOMContentLoaded', () => {
             // --- Riferimenti DOM ---
@@ -546,6 +570,12 @@
             const btnLiveDetect = document.getElementById('btn-live-detect');
             const liveDetectDot = document.getElementById('live-detect-dot');
             const liveDetectText = document.getElementById('live-detect-text');
+            const liveLevelMeter = document.getElementById('live-level-meter');
+            const liveLevelBar = document.getElementById('live-level-bar');
+            const liveSourcePicker = document.getElementById('live-source-picker');
+            const btnLiveSystem = document.getElementById('btn-live-system');
+            const btnLiveMic = document.getElementById('btn-live-mic');
+            const btnLiveCancelPicker = document.getElementById('btn-live-cancel-picker');
             const btnAutoSections = document.getElementById('btn-auto-sections');
             const btnSaveStructure = document.getElementById('btn-save-structure');
             const savedStructureBadge = document.getElementById('saved-structure-badge');
@@ -616,13 +646,13 @@
                 decodedAudioBuffer: null,
                 tapTimes: [],
                 sections: [], // Array di { id, name, startTime }
-                lastRenderedActiveSectionId: null,
-                currentObjectUrl: null,
-                // Stato Rilevamento Live tramite Microfono
+                // Stato Rilevamento Live (Player Interno, Audio Scheda/Sistema o Microfono)
                 liveDetect: {
                     active: false,
+                    sourceType: null, // 'internal' | 'system' | 'mic'
                     stream: null,
                     sourceNode: null,
+                    mediaElementSource: null,
                     analyser: null,
                     freqArray: null,
                     timeArray: null,
@@ -631,7 +661,8 @@
                     currentOctaveSamples: 0,
                     currentOctaveIndex: -1,
                     octaveHistory: [],
-                    lastSplitOctave: -4
+                    lastSplitOctave: -4,
+                    autoDownbeatDone: false
                 },
                 // Stato Spotify Connect
                 spotify: {
@@ -840,7 +871,7 @@
                 }
             }
 
-            // --- Generazione Traccia Demo Integrata (WAV sintetica con beat chiaro a 8 battiti) ---
+            // --- Generazione Traccia Demo Integrata (WAV sintetica con struttura dinamica a 8 battiti) ---
             function generateAndLoadDemoTrack() {
                 const demoBpm = parseFloat(bpmInput.value) || 120;
                 setBpm(demoBpm, null, true);
@@ -854,31 +885,40 @@
                 const buffer = new Float32Array(numSamples);
 
                 // Sintesi batteria + basso + accordo sull'1 di ogni battuta da 8 battiti
+                // con struttura dinamica (Intro -> Ritornello -> Stacco -> Finale)
                 for (let beat = 0; beat < totalBeats; beat++) {
                     const beatStartSample = Math.floor(beat * beatDuration * sampleRate);
                     const beatIn8 = (beat % 8) + 1;
+                    const barIndex = Math.floor(beat / 8); // 0..7 (8 battute totali)
                     const isPhraseStart = beatIn8 === 1;
                     const isMidPhrase = beatIn8 === 5;
                     const isSnare = beatIn8 === 3 || beatIn8 === 7;
 
-                    // 1. Cassa (Kick) su tutti i battiti (più potente sull'1)
+                    // Struttura dinamica ogni 2 battute:
+                    // Battute 0-1: Intro leggera | Battute 2-3: Ritornello pieno | Battute 4-5: Stacco/Strofa | Battute 6-7: Ritornello Finale
+                    const isIntro = barIndex < 2;
+                    const isBreakdown = barIndex >= 4 && barIndex < 6;
+                    const isChorus = (barIndex >= 2 && barIndex < 4) || barIndex >= 6;
+                    const sectionGain = isChorus ? 1.25 : (isBreakdown ? 0.55 : 0.72);
+
+                    // 1. Cassa (Kick) su tutti i battiti
                     const kickLen = Math.floor(sampleRate * 0.22);
                     for (let i = 0; i < kickLen && beatStartSample + i < numSamples; i++) {
                         const t = i / sampleRate;
                         const env = Math.exp(-t * 18);
                         const freq = 140 * Math.exp(-t * 28) + 46;
-                        const amp = isPhraseStart ? 0.65 : 0.45;
+                        const amp = (isPhraseStart ? 0.65 : 0.45) * (isBreakdown ? 0.4 : (isChorus ? 1.3 : 0.8));
                         buffer[beatStartSample + i] += Math.sin(2 * Math.PI * freq * t) * env * amp;
                     }
 
-                    // 2. Rullante / Clap su 3 e 7 (tipico groove pop/dance)
-                    if (isSnare) {
+                    // 2. Rullante / Clap su 3 e 7 (assente nell'intro per creare cambio netto)
+                    if (isSnare && !isIntro) {
                         const snareLen = Math.floor(sampleRate * 0.16);
                         for (let i = 0; i < snareLen && beatStartSample + i < numSamples; i++) {
                             const t = i / sampleRate;
                             const env = Math.exp(-t * 24);
-                            const noise = (Math.random() * 2 - 1) * 0.35;
-                            const tone = Math.sin(2 * Math.PI * 190 * t) * 0.2;
+                            const noise = (Math.random() * 2 - 1) * 0.35 * sectionGain;
+                            const tone = Math.sin(2 * Math.PI * 190 * t) * 0.2 * sectionGain;
                             buffer[beatStartSample + i] += (noise + tone) * env;
                         }
                     }
@@ -890,12 +930,12 @@
                         for (let i = 0; i < hatLen && hatStart + i < numSamples; i++) {
                             const t = i / sampleRate;
                             const env = Math.exp(-t * 75);
-                            const noise = (Math.random() * 2 - 1) * (sub === 1 ? 0.16 : 0.08);
+                            const noise = (Math.random() * 2 - 1) * (sub === 1 ? 0.16 : 0.08) * sectionGain;
                             buffer[hatStart + i] += noise * env;
                         }
                     }
 
-                    // 4. Accordo Synth caldo sull'1 di ogni battuta da 8 per riconoscere subito l'inizio blocco
+                    // 4. Accordo Synth caldo sull'1 e 5 (più ricco nei ritornelli)
                     if (isPhraseStart || isMidPhrase) {
                         const chordLen = Math.floor(sampleRate * (beatDuration * 1.8));
                         const freqs = isPhraseStart ? [261.63, 329.63, 392.00, 493.88] : [220.00, 261.63, 329.63, 392.00];
@@ -906,7 +946,7 @@
                             for (let f = 0; f < freqs.length; f++) {
                                 chordSample += Math.sin(2 * Math.PI * freqs[f] * t);
                             }
-                            buffer[beatStartSample + i] += (chordSample / freqs.length) * env * 0.25;
+                            buffer[beatStartSample + i] += (chordSample / freqs.length) * env * 0.25 * sectionGain;
                         }
                     }
                 }
@@ -1094,7 +1134,6 @@
                 if (!sorted.length) return [];
                 const baseStart = state.offsetSeconds || 0;
                 // Il Pezzo 1 parte sempre dall'inizio conteggio (punto "1" / inizio canzone)
-                // così il primo tap chiude il Pezzo 1 e apre il Pezzo 2 fino al secondo tap
                 if (sorted[0].startTime > baseStart + 0.5) {
                     return [
                         { id: 'auto-piece-1', name: 'Pezzo 1 (Inizio)', startTime: baseStart, isImplicitStart: true },
@@ -1121,7 +1160,6 @@
             }
 
             // Modifica la durata di una sezione impostando un nuovo numero di battute (1 battuta = 8 battiti)
-            // e ricalcola di conseguenza i confini delle sezioni successive
             function updateSectionOctaves(sectionIndex, newOctaves) {
                 const parsedOctaves = parseFloat(newOctaves);
                 if (isNaN(parsedOctaves) || parsedOctaves < 0.5) return;
@@ -1139,7 +1177,6 @@
                     newEnd = totalDur;
                 }
 
-                // Se non esiste una sezione successiva, creiamo il marcatore di fine pezzo (inizio pezzo successivo)
                 if (sectionIndex === effectiveSections.length - 1) {
                     if (totalDur > 0 && newEnd >= totalDur - 0.1) {
                         showToast('Questo pezzo arriva già fino alla fine del brano.');
@@ -1153,8 +1190,6 @@
                         startTime: newEnd
                     });
                 } else {
-                    // Sposta il marcatore della sezione successiva e trasla in avanti/indietro le sezioni seguenti
-                    // per preservare il numero di battute anche dei pezzi successivi
                     const delta = newEnd - oldEnd;
                     for (let i = sectionIndex + 1; i < effectiveSections.length; i++) {
                         const targetSec = state.sections.find(s => s.id === effectiveSections[i].id);
@@ -1189,13 +1224,12 @@
                     snappedTime = baseStart + beatsFromStart * beatDuration;
                 }
 
-                // Evita duplicati troppo ravvicinati (< 0.5s) rispetto a inizio o altri tap
+                // Evita duplicati troppo ravvicinati (< 0.5s)
                 if (Math.abs(snappedTime - baseStart) < 0.5 || state.sections.some(s => Math.abs(s.startTime - snappedTime) < 0.5)) {
                     showToast('Esiste già un cambio pezzo in questo punto.');
                     return;
                 }
 
-                // Il primo tap chiude il Pezzo 1 (Inizio) e apre il Pezzo 2
                 const pieceNumber = state.sections.length + 2;
                 state.sections.push({
                     id: Date.now() + Math.random(),
@@ -1203,7 +1237,6 @@
                     startTime: Math.max(0, snappedTime)
                 });
 
-                // Rinumera in ordine cronologico (Pezzo 2, Pezzo 3...)
                 const sorted = getSortedSections();
                 sorted.forEach((sec, idx) => {
                     if (/^Pezzo \d+$/.test(sec.name)) {
@@ -1256,7 +1289,7 @@
                 if (!dur || !state.sections.length) return;
 
                 const sorted = getSortedSections();
-                sorted.forEach((sec, idx) => {
+                sorted.forEach((sec) => {
                     const pct = (sec.startTime / dur) * 100;
                     if (pct < 0 || pct > 100) return;
 
@@ -1324,7 +1357,7 @@
                         </div>
                     `;
 
-                    // Click sulla card per saltare all'inizio del pezzo (escludendo i controlli di editing)
+                    // Click sulla card per saltare all'inizio del pezzo
                     card.addEventListener('click', async (e) => {
                         if (e.target.closest('.btn-del-sec') || e.target.closest('.section-name-input') || e.target.closest('.section-octaves-editor')) return;
                         if (state.mode === 'spotify') {
@@ -1339,7 +1372,7 @@
                         updateBeatDisplay();
                     });
 
-                    // Listener per modifica numero di battute (pulsanti - / + e input numerico)
+                    // Listener per modifica numero di battute
                     const octInput = card.querySelector('.input-oct-count');
                     card.querySelector('.btn-oct-minus').addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -1431,16 +1464,14 @@
                     return;
                 }
 
-                // 1. Calcola energia RMS e brillantezza (differenza campioni adiacenti) per ogni singola battuta
                 const octaveMetrics = [];
                 for (let o = 0; o < numOctaves; o++) {
                     const startSample = Math.floor((baseStart + o * octaveDuration) * sr);
                     const endSample = Math.min(channel.length, Math.floor((baseStart + (o + 1) * octaveDuration) * sr));
-                    const len = Math.max(1, endSample - startSample);
 
                     let sumSq = 0;
                     let sumDiff = 0;
-                    const stride = Math.max(1, Math.floor(sr / 11025)); // Campionamento veloce
+                    const stride = Math.max(1, Math.floor(sr / 11025));
                     let count = 0;
 
                     for (let i = startSample + stride; i < endSample; i += stride) {
@@ -1456,7 +1487,6 @@
                     octaveMetrics.push({ octave: o, rms, brightness });
                 }
 
-                // Normalizza valori RMS e Brightness tra 0 e 1
                 const maxRms = Math.max(...octaveMetrics.map(m => m.rms), 0.001);
                 const minRms = Math.min(...octaveMetrics.map(m => m.rms));
                 const maxBright = Math.max(...octaveMetrics.map(m => m.brightness), 0.001);
@@ -1467,7 +1497,6 @@
                     m.normBright = (m.brightness - minBright) / Math.max(0.001, maxBright - minBright);
                 });
 
-                // 2. Calcola il grado di cambiamento (novelty) su confini multipli di 2 battute (tipico della musica pop/dance)
                 const boundaries = [];
                 for (let o = 2; o <= numOctaves - 2; o += 2) {
                     const prevStart = Math.max(0, o - 2);
@@ -1496,7 +1525,6 @@
                     boundaries.push({ octave: o, novelty, deltaRms, nextRms });
                 }
 
-                // Seleziona i cambiamenti più significativi mantenendo almeno 2 battute di distanza
                 const avgNovelty = boundaries.reduce((acc, b) => acc + b.novelty, 0) / Math.max(1, boundaries.length);
                 const threshold = Math.max(0.18, avgNovelty * 0.95);
 
@@ -1517,7 +1545,6 @@
                     return;
                 }
 
-                // 3. Popola le sezioni con etichette musicali intelligenti (Intro, Ritornello, Strofa, Bridge, Outro)
                 clearAllSections(true, false);
                 let chorusCount = 0;
                 let verseCount = 0;
@@ -1554,42 +1581,104 @@
 
             btnAutoSections.addEventListener('click', autoDetectSongSections);
 
-            // --- Rilevamento Struttura Live tramite Microfono (ideale per Spotify / audio esterno) ---
-            async function toggleLiveSectionDetection() {
+            // --- Rilevamento Struttura Live (Player Interno, Audio Scheda/Sistema o Microfono) ---
+            function handleLiveDetectButtonClick() {
                 if (state.liveDetect.active) {
+                    const prevType = state.liveDetect.sourceType;
                     stopLiveSectionDetection();
-                    showToast('Microfono spento e Rilevamento Live disattivato.');
+                    const label = prevType === 'system'
+                        ? 'Cattura Audio Scheda/Sistema disattivata.'
+                        : prevType === 'internal'
+                            ? 'Rilevamento Live interno disattivato.'
+                            : 'Microfono spento e Rilevamento Live disattivato.';
+                    showToast(label);
                     return;
                 }
 
-                // Assicura che eventuali stream precedenti siano chiusi prima di aprirne uno nuovo
+                // Se stiamo riproducendo un file audio locale, analizza direttamente il flusso interno del player
+                if (state.mode === 'local' && state.isLoaded && audioEl.src) {
+                    startLiveSectionDetection('internal');
+                    return;
+                }
+
+                // Per Spotify o sorgenti esterne mostra/nasconde il selettore tra Audio Scheda/Sistema e Microfono
+                liveSourcePicker.classList.toggle('hidden');
+            }
+
+            async function startLiveSectionDetection(sourceType) {
+                liveSourcePicker.classList.add('hidden');
                 stopLiveSectionDetection(true);
 
                 try {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        audio: {
-                            echoCancellation: false,
-                            noiseSuppression: false,
-                            autoGainControl: false
-                        }
-                    });
+                    const ctx = getAudioContext();
+                    let stream = null;
+                    let source = null;
 
-                    // Se l'utente ha ricliccato mentre aspettava il permesso, chiudi subito lo stream
-                    if (state.liveDetect.active) {
-                        stream.getTracks().forEach(t => { t.enabled = false; t.stop(); });
-                        return;
+                    if (sourceType === 'internal') {
+                        // Collega direttamente l'elemento <audio> all'analizzatore e all'uscita audio principale
+                        if (!state.liveDetect.mediaElementSource) {
+                            state.liveDetect.mediaElementSource = ctx.createMediaElementSource(audioEl);
+                            state.liveDetect.mediaElementSource.connect(ctx.destination);
+                        }
+                        source = state.liveDetect.mediaElementSource;
+                    } else if (sourceType === 'system') {
+                        const displayCaptureBlocked = document.featurePolicy && typeof document.featurePolicy.allowsFeature === 'function'
+                            ? !document.featurePolicy.allowsFeature('display-capture')
+                            : (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === 'function'
+                                ? !document.permissionsPolicy.allowsFeature('display-capture')
+                                : false);
+
+                        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || displayCaptureBlocked) {
+                            stopLiveSectionDetection(true);
+                            showToast('Cattura Audio Scheda/Sistema bloccata da questo riquadro: avvio automatico Microfono...');
+                            return startLiveSectionDetection('mic');
+                        }
+                        stream = await navigator.mediaDevices.getDisplayMedia({
+                            video: true,
+                            audio: {
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false
+                            }
+                        });
+
+                        const audioTracks = stream.getAudioTracks();
+                        stream.getVideoTracks().forEach(vt => vt.stop());
+
+                        if (!audioTracks.length) {
+                            stream.getTracks().forEach(t => t.stop());
+                            showToast('Nessun audio condiviso! Riprova spuntando "Condividi audio scheda/sistema".');
+                            return;
+                        }
+
+                        audioTracks[0].addEventListener('ended', () => {
+                            if (state.liveDetect.active && state.liveDetect.sourceType === 'system') {
+                                stopLiveSectionDetection();
+                                showToast('Condivisione audio scheda/sistema terminata.');
+                            }
+                        });
+
+                        source = ctx.createMediaStreamSource(stream);
+                    } else {
+                        stream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: false,
+                                noiseSuppression: false,
+                                autoGainControl: false
+                            }
+                        });
+                        source = ctx.createMediaStreamSource(stream);
                     }
 
-                    const ctx = getAudioContext();
-                    const source = ctx.createMediaStreamSource(stream);
                     const analyser = ctx.createAnalyser();
                     analyser.fftSize = 2048;
                     analyser.smoothingTimeConstant = 0.4;
                     source.connect(analyser);
 
                     state.liveDetect.active = true;
+                    state.liveDetect.sourceType = sourceType;
                     state.liveDetect.stream = stream;
-                    state.liveDetect.sourceNode = source;
+                    state.liveDetect.sourceNode = sourceType === 'internal' ? null : source;
                     state.liveDetect.analyser = analyser;
                     state.liveDetect.freqArray = new Uint8Array(analyser.frequencyBinCount);
                     state.liveDetect.timeArray = new Uint8Array(analyser.fftSize);
@@ -1599,23 +1688,49 @@
                     state.liveDetect.currentOctaveIndex = -1;
                     state.liveDetect.octaveHistory = [];
                     state.liveDetect.lastSplitOctave = -4;
+                    state.liveDetect.autoDownbeatDone = false;
 
                     btnLiveDetect.classList.remove('bg-rose-500/15', 'border-rose-500/40', 'text-rose-300');
                     btnLiveDetect.classList.add('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
                     liveDetectDot.classList.remove('bg-rose-400');
                     liveDetectDot.classList.add('bg-white', 'animate-ping');
-                    liveDetectText.textContent = 'Live Attivo (Stop)';
-                    state.liveDetect.autoDownbeatDone = false;
-                    showToast('Microfono attivo: l\'app rileverà i cambi di sezione durante l\'ascolto!');
+                    liveLevelMeter.classList.remove('hidden');
+
+                    if (sourceType === 'system') {
+                        liveDetectText.textContent = 'Live Scheda/Sistema (Stop)';
+                        showToast('Audio scheda/sistema attivo: verifica la barretta verde del segnale!');
+                    } else if (sourceType === 'internal') {
+                        liveDetectText.textContent = 'Live Player Interno (Stop)';
+                        showToast('Rilevamento Live interno attivo durante l\'ascolto!');
+                    } else {
+                        liveDetectText.textContent = 'Live Microfono (Stop)';
+                        showToast('Microfono attivo: verifica la barretta verde del segnale!');
+                    }
                 } catch (err) {
-                    console.error('Errore accesso microfono:', err);
                     stopLiveSectionDetection(true);
-                    showToast('Accesso al microfono negato o non disponibile.');
+                    if (sourceType === 'system' && err && (err.name === 'NotAllowedError' || String(err.message || '').includes('permissions policy'))) {
+                        showToast('Audio Scheda/Sistema bloccato dal browser/iframe: passo al Microfono...');
+                        return startLiveSectionDetection('mic');
+                    }
+                    if (sourceType === 'system') {
+                        showToast('Cattura audio scheda/sistema annullata o non autorizzata.');
+                    } else {
+                        showToast('Accesso al microfono negato o non disponibile.');
+                    }
                 }
             }
 
             function stopLiveSectionDetection(silent = false) {
+                const prevType = state.liveDetect.sourceType;
                 state.liveDetect.active = false;
+                state.liveDetect.sourceType = null;
+                liveSourcePicker.classList.add('hidden');
+
+                if (state.liveDetect.mediaElementSource && state.liveDetect.analyser) {
+                    try {
+                        state.liveDetect.mediaElementSource.disconnect(state.liveDetect.analyser);
+                    } catch (e) {}
+                }
 
                 if (state.liveDetect.sourceNode) {
                     try {
@@ -1633,10 +1748,12 @@
 
                 if (state.liveDetect.stream) {
                     try {
-                        state.liveDetect.stream.getTracks().forEach(track => {
-                            track.enabled = false;
-                            track.stop();
-                        });
+                        if (prevType !== 'internal') {
+                            state.liveDetect.stream.getTracks().forEach(track => {
+                                track.enabled = false;
+                                track.stop();
+                            });
+                        }
                     } catch (e) {}
                     state.liveDetect.stream = null;
                 }
@@ -1653,11 +1770,13 @@
                 btnLiveDetect.classList.remove('bg-rose-600', 'border-rose-400', 'text-white', 'shadow-lg', 'shadow-rose-600/30');
                 liveDetectDot.classList.add('bg-rose-400');
                 liveDetectDot.classList.remove('bg-white', 'animate-ping');
+                liveLevelMeter.classList.add('hidden');
+                liveLevelBar.style.width = '0%';
                 liveDetectText.textContent = 'Rilevamento Live';
             }
 
             function processLiveAudioFrame(currentTime, octaveIndex) {
-                if (!state.liveDetect.active || !state.liveDetect.analyser || !isCurrentlyPlaying()) return;
+                if (!state.liveDetect.active || !state.liveDetect.analyser) return;
 
                 // 1. Misura energia RMS dal dominio del tempo
                 state.liveDetect.analyser.getByteTimeDomainData(state.liveDetect.timeArray);
@@ -1668,16 +1787,25 @@
                 }
                 const frameRms = Math.sqrt(sumSq / state.liveDetect.timeArray.length);
 
-                // Se siamo in modalità Spotify con offset ancora a 0 e rileviamo il primo colpo netto di cassa/musica, aggancia l'"1" live
-                if (state.mode === 'spotify' && state.offsetSeconds === 0 && !state.liveDetect.autoDownbeatDone && currentTime < 15 && frameRms > 0.085) {
+                // Aggiorna barretta livello audio visivo nel pulsante Live
+                const levelPct = Math.min(100, Math.round(frameRms * 550));
+                liveLevelBar.style.width = `${levelPct}%`;
+                liveLevelBar.className = levelPct > 8
+                    ? 'block h-full bg-emerald-400 transition-all duration-75'
+                    : 'block h-full bg-amber-400 transition-all duration-75';
+
+                if (!isCurrentlyPlaying()) return;
+
+                // Se siamo in modalità Spotify con offset ancora a 0 e rileviamo il primo colpo netto di musica, aggancia l'"1" live
+                if (state.mode === 'spotify' && state.offsetSeconds === 0 && !state.liveDetect.autoDownbeatDone && currentTime < 15 && frameRms > 0.035) {
                     state.liveDetect.autoDownbeatDone = true;
                     setOffset(currentTime, true);
                     showToast(`Punto "1" agganciato dal vivo a ${currentTime.toFixed(2)}s!`);
                 }
 
-                // Se siamo passati a una nuova battuta (8 battiti), valuta l'energia e i bassi della battuta appena conclusa
+                // Allo scoccare di una nuova battuta (8 battiti), valuta l'energia e i bassi della battuta appena conclusa
                 if (state.liveDetect.currentOctaveIndex !== -1 && octaveIndex !== state.liveDetect.currentOctaveIndex) {
-                    if (state.liveDetect.currentOctaveSamples > 10) {
+                    if (state.liveDetect.currentOctaveSamples > 8) {
                         const avgRms = state.liveDetect.currentOctaveEnergySum / state.liveDetect.currentOctaveSamples;
                         const avgBass = state.liveDetect.currentOctaveBassSum / state.liveDetect.currentOctaveSamples;
                         const history = state.liveDetect.octaveHistory;
@@ -1688,19 +1816,18 @@
                             time: currentTime
                         });
 
-                        // Ignora silenzio ambientale puro (sotto soglia rumore di fondo)
-                        if (avgRms > 0.012 && history.length >= 3 && (octaveIndex - state.liveDetect.lastSplitOctave) >= 2) {
+                        if (avgRms > 0.0025 && history.length >= 2 && (octaveIndex - state.liveDetect.lastSplitOctave) >= 2) {
                             const prev1 = history[history.length - 2];
-                            const prev2 = history[history.length - 3];
-                            const baseRms = Math.max(0.012, (prev1.rms + prev2.rms) / 2);
-                            const baseBass = Math.max(5, (prev1.bass + prev2.bass) / 2);
+                            const prev2 = history.length >= 3 ? history[history.length - 3] : prev1;
+                            const baseRms = Math.max(0.0025, (prev1.rms + prev2.rms) / 2);
+                            const baseBass = Math.max(2, (prev1.bass + prev2.bass) / 2);
 
                             const rmsRatio = avgRms / baseRms;
                             const bassRatio = avgBass / baseBass;
 
-                            // Cambio sezione: ingresso forte di cassa/bassi o variazione netta di dinamica
-                            const isChorusDrop = (rmsRatio >= 1.24 && bassRatio >= 1.22) || rmsRatio >= 1.38;
-                            const isBreakdown = rmsRatio <= 0.68 || (bassRatio <= 0.62 && rmsRatio <= 0.82);
+                            // Cambio sezione: ingresso ritornello/drop cassa-bassi oppure stacco/strofa
+                            const isChorusDrop = (rmsRatio >= 1.15 && bassRatio >= 1.14) || rmsRatio >= 1.22 || bassRatio >= 1.28;
+                            const isBreakdown = rmsRatio <= 0.78 || (bassRatio <= 0.72 && rmsRatio <= 0.88);
 
                             if (isChorusDrop || isBreakdown) {
                                 const beatDuration = 60 / state.bpm;
@@ -1734,7 +1861,7 @@
                 // 2. Misura energia sulle frequenze basse (20Hz - 180Hz: cassa e basso)
                 state.liveDetect.analyser.getByteFrequencyData(state.liveDetect.freqArray);
                 let bassSum = 0;
-                const bassBins = 10; // Primi bin corrispondenti ai sub/bassi
+                const bassBins = 10;
                 for (let i = 1; i <= bassBins; i++) {
                     bassSum += state.liveDetect.freqArray[i];
                 }
@@ -1745,7 +1872,10 @@
                 state.liveDetect.currentOctaveSamples++;
             }
 
-            btnLiveDetect.addEventListener('click', toggleLiveSectionDetection);
+            btnLiveDetect.addEventListener('click', handleLiveDetectButtonClick);
+            btnLiveSystem.addEventListener('click', () => startLiveSectionDetection('system'));
+            btnLiveMic.addEventListener('click', () => startLiveSectionDetection('mic'));
+            btnLiveCancelPicker.addEventListener('click', () => liveSourcePicker.classList.add('hidden'));
             window.addEventListener('beforeunload', () => stopLiveSectionDetection(true));
 
             // Helper unificati per tempo corrente, durata e stato play (Locale o Spotify)
@@ -1807,7 +1937,7 @@
                 const beatInEight = (totalBeatIndex % 8) + 1; // 1 .. 8
                 const globalPhraseNumber = Math.floor(totalBeatIndex / 8) + 1;
 
-                // Analisi audio dal microfono in tempo reale se Rilevamento Live è attivo
+                // Analisi audio in tempo reale se Rilevamento Live è attivo
                 processLiveAudioFrame(currentTime, globalPhraseNumber - 1);
 
                 // Determina eventuale sezione attiva e battuta relativa al pezzo corrente
@@ -1869,7 +1999,6 @@
                         oneIndicator.classList.add('hidden');
                     }
 
-                    // Rimuovi leggero ingrandimento pop dopo 90ms per dare effetto "pulsazione"
                     setTimeout(() => {
                         bigBeatNumber.classList.remove('beat-pop-one', 'beat-pop-regular');
                     }, 90);
@@ -2084,7 +2213,6 @@
             // Tap Tempo
             function handleTapTempo() {
                 const now = performance.now();
-                // Resetta se passa più di 2.5 secondi dall'ultimo tap
                 if (state.tapTimes.length > 0 && now - state.tapTimes[state.tapTimes.length - 1] > 2500) {
                     state.tapTimes = [];
                 }
@@ -2093,7 +2221,6 @@
                     state.tapTimes.shift();
                 }
 
-                // Feedback visivo pulsante
                 btnTapTempo.classList.add('border-rose-500', 'text-rose-400');
                 setTimeout(() => btnTapTempo.classList.remove('border-rose-500', 'text-rose-400'), 120);
 
@@ -2104,7 +2231,7 @@
                     }
                     const avgIntervalMs = intervalsSum / (state.tapTimes.length - 1);
                     const calculatedBpm = 60000 / avgIntervalMs;
-                    setBpm(Math.round(calculatedBpm * 2) / 2, 'Tap Tempo'); // Arrotonda al mezzo BPM
+                    setBpm(Math.round(calculatedBpm * 2) / 2, 'Tap Tempo');
                 }
             }
 
@@ -2143,7 +2270,6 @@
                 });
             }
 
-            // Rilevamento BPM reale analizzando i picchi ritmici dell'anteprima audio (30s)
             async function detectBpmFromPreviewAudio(previewUrl) {
                 if (!previewUrl) return null;
                 try {
@@ -2153,13 +2279,11 @@
                     const ctx = getAudioContext();
                     const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
 
-                    // Downsampling a 11025 Hz per analisi veloce ed efficiente
                     const rawData = audioBuffer.getChannelData(0);
                     const step = Math.max(1, Math.floor(audioBuffer.sampleRate / 11025));
                     const effectiveRate = audioBuffer.sampleRate / step;
                     const samples = new Float32Array(Math.floor(rawData.length / step));
 
-                    // Filtro passa-basso semplice per isolare cassa/basso
                     let lp = 0;
                     const alpha = 0.15;
                     for (let i = 0; i < samples.length; i++) {
@@ -2167,7 +2291,6 @@
                         samples[i] = Math.abs(lp);
                     }
 
-                    // Calcolo inviluppo energia a finestre di ~23ms
                     const winSize = Math.floor(effectiveRate * 0.023);
                     const envLen = Math.floor(samples.length / winSize);
                     const envelope = new Float32Array(envLen);
@@ -2178,13 +2301,11 @@
                         envelope[i] = sum / winSize;
                     }
 
-                    // Derivata positiva (onset detection)
                     const onsets = new Float32Array(envLen);
                     for (let i = 1; i < envLen; i++) {
                         onsets[i] = Math.max(0, envelope[i] - envelope[i - 1]);
                     }
 
-                    // Autocorrelazione tra 70 BPM e 175 BPM
                     const envRate = effectiveRate / winSize;
                     const minLag = Math.floor((60 / 175) * envRate);
                     const maxLag = Math.ceil((60 / 70) * envRate);
@@ -2227,7 +2348,6 @@
                 let deezerTrackId = null;
 
                 try {
-                    // 1. Ricerca tramite ISRC su Deezer Public API
                     if (isrc) {
                         const isrcData = await fetchDeezerJsonp(`https://api.deezer.com/track/isrc:${encodeURIComponent(isrc)}`);
                         if (isrcData && isrcData.id) {
@@ -2242,7 +2362,6 @@
                         }
                     }
 
-                    // 2. Ricerca per Titolo + Artista puliti su Deezer
                     const cleanTitle = trackName
                         .replace(/\(.*?\)|\[.*?\]/g, '')
                         .replace(/\s-\s(remaster|live|edit|radio|version|feat|ft).*/gi, '')
@@ -2270,7 +2389,6 @@
                         }
                     }
 
-                    // Legge i dettagli completi del brano su Deezer
                     if (deezerTrackId) {
                         const details = await fetchDeezerJsonp(`https://api.deezer.com/track/${deezerTrackId}`);
                         if (details) {
@@ -2284,7 +2402,6 @@
                         }
                     }
 
-                    // 3. Se i metadati non riportano il BPM, analizza direttamente l'audio dell'anteprima (30s)
                     if (foundPreviewUrl) {
                         bpmSourceLabel.textContent = 'Analisi ritmica...';
                         const analyzedBpm = await detectBpmFromPreviewAudio(foundPreviewUrl);
@@ -2349,17 +2466,14 @@
                 }
             }
 
-            // Individua automaticamente il primo battito ("1" / Downbeat) dai dati di analisi Spotify o dal buffer audio
             function detectDownbeatFromSpotifyAnalysis(analysis) {
                 if (!analysis) return null;
 
-                // 1. Cerca la prima battuta musicale forte (bar) con confidenza adeguata dopo eventuale silenzio iniziale
                 const bars = Array.isArray(analysis.bars) ? analysis.bars : [];
                 const sections = Array.isArray(analysis.sections) ? analysis.sections : [];
                 const beats = Array.isArray(analysis.beats) ? analysis.beats : [];
                 const segments = Array.isArray(analysis.segments) ? analysis.segments : [];
 
-                // Trova il primo istante in cui l'audio supera la soglia di silenzio (-42 dB)
                 let firstAudibleStart = 0;
                 for (let i = 0; i < segments.length; i++) {
                     if ((segments[i].loudness_max ?? -60) > -42) {
@@ -2368,7 +2482,6 @@
                     }
                 }
 
-                // Se esiste una sezione musicale principale dopo una breve introduzione ambientale (< 12s), usa la prima bar allineata
                 const validBar = bars.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08) && (b.confidence ?? 0.5) >= 0.25)
                     || bars.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08));
 
@@ -2376,13 +2489,11 @@
                     return validBar.start;
                 }
 
-                // Fallback sui singoli beats di Spotify
                 const validBeat = beats.find(b => b.start >= Math.max(0, firstAudibleStart - 0.08));
                 if (validBeat && typeof validBeat.start === 'number') {
                     return validBeat.start;
                 }
 
-                // Fallback sull'inizio della prima sezione udibile
                 const validSec = sections.find(s => (s.loudness ?? -60) > -45);
                 if (validSec && typeof validSec.start === 'number') {
                     return validSec.start;
@@ -2396,10 +2507,9 @@
                 const sr = audioBuffer.sampleRate;
                 const channel = audioBuffer.getChannelData(0);
                 const beatDuration = 60 / state.bpm;
-                const maxSearchSamples = Math.min(channel.length, Math.floor(sr * 25)); // Analizza i primi 25 secondi
+                const maxSearchSamples = Math.min(channel.length, Math.floor(sr * 25));
 
-                // 1. Trova il primo attacco sonoro significativo (superamento soglia silenzio iniziale)
-                const winSize = Math.floor(sr * 0.01); // finestre da 10ms
+                const winSize = Math.floor(sr * 0.01);
                 let peakGlobal = 0;
                 for (let i = 0; i < maxSearchSamples; i += 4) {
                     const v = Math.abs(channel[i]);
@@ -2421,7 +2531,6 @@
                     }
                 }
 
-                // 2. Raffina la fase all'interno di un ciclo di 1 battito (beatDuration) cercando i picchi di energia sulle basse frequenze
                 const phases = 32;
                 let bestPhase = 0;
                 let bestScore = -1;
@@ -2439,7 +2548,6 @@
                                 const val = channel[centerSample + k];
                                 energy += val * val;
                             }
-                            // Peso leggermente maggiore sui battiti 1 e 5 della battuta da 8
                             const weight = (b % 8 === 0) ? 1.35 : (b % 4 === 0 ? 1.15 : 1.0);
                             score += energy * weight;
                         }
@@ -2461,7 +2569,6 @@
                 }
 
                 if (state.mode === 'spotify') {
-                    // Usa l'analisi già scaricata o richiedila a Spotify
                     let analysis = state.spotify.lastAnalysis;
                     if (!analysis && state.spotify.trackId) {
                         try {
@@ -2480,19 +2587,17 @@
                         return true;
                     }
 
-                    // Fallback intelligente: se Spotify non fornisce audio-analysis, riallinea l'"1" al battito corrente o attiva il microfono
                     if (!silent) {
                         if (!state.liveDetect.active) {
-                            showToast('Analisi Spotify limitata: attivo il Rilevamento Live dal microfono per agganciare l\'"1"!');
-                            toggleLiveSectionDetection();
+                            showToast('Analisi Spotify limitata: scegli Audio Scheda/Sistema o Microfono per agganciare l\'"1"!');
+                            liveSourcePicker.classList.remove('hidden');
                         } else {
-                            showToast('Microfono già in ascolto: al prossimo ingresso musicale aggancerà l\'"1".');
+                            showToast('Rilevamento Live già in ascolto: al prossimo ingresso musicale aggancerà l\'"1".');
                         }
                     }
                     return false;
                 }
 
-                // Analisi locale da AudioBuffer decodificato
                 const detectedLocalSec = detectDownbeatFromAudioBuffer(state.decodedAudioBuffer);
                 if (detectedLocalSec !== null && !isNaN(detectedLocalSec)) {
                     setOffset(detectedLocalSec);
@@ -2791,7 +2896,6 @@
                 let bpmFound = skipBpmLookup;
                 state.spotify.lastAnalysis = null;
 
-                // 1. Prova prima dall'endpoint ufficiale Spotify (funziona per app con permessi estesi)
                 if (!bpmFound) {
                     try {
                         const featRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-features/${trackId}`);
@@ -2803,24 +2907,19 @@
                                 bpmFound = true;
                             }
                         }
-                    } catch (e) {
-                        // Ignora silenziosamente il 403 delle nuove app Spotify e passa al DB pubblico
-                    }
+                    } catch (e) {}
                 }
 
-                // 2. Fallback automatico su Database Pubblico + Analisi Audio Preview
                 if (!bpmFound) {
                     bpmFound = await lookupPublicBpmDatabase(trackName, artistName, isrc, previewUrl, true);
                 }
 
-                // 3. Prova a leggere l'inviluppo sonoro e il primo battito ("1") da Audio Analysis
                 try {
                     const analRes = await spotifyApiFetch(`https://api.spotify.com/v1/audio-analysis/${trackId}`);
                     if (analRes && analRes.ok) {
                         const analysis = await analRes.json();
                         state.spotify.lastAnalysis = analysis;
 
-                        // Se non c'è già una struttura salvata per questo brano, individua automaticamente l'"1" (downbeat)
                         if (!hasSavedStructure) {
                             const autoOne = detectDownbeatFromSpotifyAnalysis(analysis);
                             if (autoOne !== null && !isNaN(autoOne)) {
@@ -2836,7 +2935,6 @@
                             const peaks = [];
                             for (let i = 0; i < bars; i++) {
                                 const seg = segs[Math.min(segs.length - 1, Math.floor(i * step))];
-                                // Converte loudness dB (-60..0) in valore lineare 0.1..1.0
                                 const db = seg.loudness_max !== undefined ? seg.loudness_max : -20;
                                 const norm = Math.max(0.1, Math.min(1, (db + 45) / 45));
                                 peaks.push(norm);
@@ -2850,7 +2948,6 @@
                     console.warn('Audio analysis non disponibile:', e);
                 }
 
-                // Fallback: forma d'onda ritmica stilizzata se l'endpoint analysis è limitato da Spotify
                 state.waveformPeaks = Array.from({ length: 240 }, (_, i) => 0.35 + 0.55 * Math.abs(Math.sin(i * 0.25)));
                 drawWaveform();
             }
@@ -2873,7 +2970,6 @@
                     const playback = await res.json();
                     if (!playback || !playback.item) return;
 
-                    // Attiva modalità Spotify e ferma eventuale audio locale
                     if (state.mode !== 'spotify') {
                         audioEl.pause();
                         state.mode = 'spotify';
@@ -2903,7 +2999,6 @@
                     state.spotify.previewUrl = previewUrl;
                     updateTransportButtonsUI(state.spotify.isPlaying);
 
-                    // Cambio traccia rilevato
                     if (state.spotify.trackId !== item.id) {
                         state.spotify.trackId = item.id;
                         state.lastTriggeredTotalBeat = -1;
@@ -2915,11 +3010,9 @@
                         fetchSpotifyTrackFeaturesAndAnalysis(item.id, item.name, primaryArtist, isrc, previewUrl, restored, restored);
                     }
 
-                    // Calcolo posizione sincronizzata compensando la latenza di rete
                     const serverProgressSec = (playback.progress_ms || 0) / 1000 + (playback.is_playing ? networkLatencySec : 0);
                     const predictedSec = getCurrentPlaybackTime();
 
-                    // Riallinea l'ancora temporale se lo scarto supera 65ms (es. seek utente o drift)
                     if (Math.abs(serverProgressSec - predictedSec) > 0.065 || !state.spotify.isPlaying) {
                         state.spotify.anchorTrackSec = serverProgressSec;
                         state.spotify.anchorPerfMs = performance.now();
@@ -2973,7 +3066,6 @@
 
             btnSpotifyDisconnect.addEventListener('click', disconnectSpotify);
 
-            // Inizializzazione automatica Spotify al caricamento pagina (se rientro da OAuth o token salvato)
             (async function initSpotify() {
                 const justLoggedIn = await handleSpotifyOAuthCallback();
                 if (justLoggedIn || state.spotify.accessToken) {
