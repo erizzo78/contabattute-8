@@ -1504,32 +1504,6 @@
                     return;
                 }
 
-                // Modalità Spotify: suddivisione regolare strutturale ogni 4 battute (32 battiti)
-                if (state.mode === 'spotify' || !state.decodedAudioBuffer) {
-                    clearAllSections(true, false);
-                    const totalOctaves = Math.floor((totalDur - baseStart) / octaveDuration);
-                    const stepOctaves = totalOctaves >= 12 ? 4 : 2;
-                    let idx = 2;
-                    for (let oct = stepOctaves; oct < totalOctaves - 1; oct += stepOctaves) {
-                        state.sections.push({
-                            id: Date.now() + Math.random(),
-                            name: `Blocco ${idx}`,
-                            startTime: baseStart + oct * octaveDuration
-                        });
-                        idx++;
-                    }
-                    renderSectionsUI();
-                    renderSectionMarkersOnWaveform();
-                    updateBeatDisplay();
-                    saveCurrentSongStructure(true);
-                    showToast(`Create ${state.sections.length + 1} parti regolari da ${stepOctaves} battute (Spotify).`);
-                    return;
-                }
-
-                // Analisi acustica reale per file audio caricati (RMS + banda basse/alte su finestre di 1 battuta)
-                const buffer = state.decodedAudioBuffer;
-                const sr = buffer.sampleRate;
-                const channel = buffer.getChannelData(0);
                 const playableDur = totalDur - baseStart;
                 const numOctaves = Math.floor(playableDur / octaveDuration);
 
@@ -1539,26 +1513,68 @@
                 }
 
                 const octaveMetrics = [];
-                for (let o = 0; o < numOctaves; o++) {
-                    const startSample = Math.floor((baseStart + o * octaveDuration) * sr);
-                    const endSample = Math.min(channel.length, Math.floor((baseStart + (o + 1) * octaveDuration) * sr));
+                let isFromSpectrum = false;
 
-                    let sumSq = 0;
-                    let sumDiff = 0;
-                    const stride = Math.max(1, Math.floor(sr / 11025));
-                    let count = 0;
+                // 1. Analisi acustica ad alta precisione se abbiamo il buffer audio decodificato (file locali/demo)
+                if (state.mode !== 'spotify' && state.decodedAudioBuffer) {
+                    const buffer = state.decodedAudioBuffer;
+                    const sr = buffer.sampleRate;
+                    const channel = buffer.getChannelData(0);
 
-                    for (let i = startSample + stride; i < endSample; i += stride) {
-                        const s = channel[i];
-                        const prev = channel[i - stride];
-                        sumSq += s * s;
-                        sumDiff += Math.abs(s - prev);
-                        count++;
+                    for (let o = 0; o < numOctaves; o++) {
+                        const startSample = Math.floor((baseStart + o * octaveDuration) * sr);
+                        const endSample = Math.min(channel.length, Math.floor((baseStart + (o + 1) * octaveDuration) * sr));
+
+                        let sumSq = 0;
+                        let sumDiff = 0;
+                        const stride = Math.max(1, Math.floor(sr / 11025));
+                        let count = 0;
+
+                        for (let i = startSample + stride; i < endSample; i += stride) {
+                            const s = channel[i];
+                            const prev = channel[i - stride];
+                            sumSq += s * s;
+                            sumDiff += Math.abs(s - prev);
+                            count++;
+                        }
+
+                        const rms = Math.sqrt(sumSq / Math.max(1, count));
+                        const brightness = (sumDiff / Math.max(1, count)) / Math.max(0.0001, rms);
+                        octaveMetrics.push({ octave: o, rms, brightness });
                     }
+                } else if (state.waveformPeaks && state.waveformPeaks.length > 0) {
+                    // 2. Analisi basata sullo spettro / forma d'onda (Spotify o tracce senza buffer diretto)
+                    isFromSpectrum = true;
+                    const peaks = state.waveformPeaks;
+                    const totalBars = peaks.length;
 
-                    const rms = Math.sqrt(sumSq / Math.max(1, count));
-                    const brightness = (sumDiff / Math.max(1, count)) / Math.max(0.0001, rms);
-                    octaveMetrics.push({ octave: o, rms, brightness });
+                    for (let o = 0; o < numOctaves; o++) {
+                        const winStartSec = baseStart + o * octaveDuration;
+                        const winEndSec = Math.min(totalDur, baseStart + (o + 1) * octaveDuration);
+
+                        const barStart = Math.max(0, Math.floor((winStartSec / totalDur) * totalBars));
+                        const barEnd = Math.min(totalBars, Math.max(barStart + 1, Math.ceil((winEndSec / totalDur) * totalBars)));
+
+                        let sumSq = 0;
+                        let sumVariation = 0;
+                        let count = 0;
+
+                        for (let b = barStart; b < barEnd; b++) {
+                            const val = peaks[b] || 0;
+                            sumSq += val * val;
+                            if (b > barStart) {
+                                sumVariation += Math.abs(val - (peaks[b - 1] || 0));
+                            }
+                            count++;
+                        }
+
+                        const rms = Math.sqrt(sumSq / Math.max(1, count));
+                        const brightness = count > 1 ? (sumVariation / (count - 1)) : 0;
+                        octaveMetrics.push({ octave: o, rms, brightness });
+                    }
+                } else {
+                    showToast('Spettro audio non ancora disponibile per questo brano.');
+                    return;
                 }
 
                 const maxRms = Math.max(...octaveMetrics.map(m => m.rms), 0.001);
@@ -1595,12 +1611,12 @@
                     nextBright /= nextN;
 
                     const deltaRms = nextRms - prevRms;
-                    const novelty = Math.abs(deltaRms) * 1.4 + Math.abs(nextBright - prevBright) * 0.6;
+                    const novelty = Math.abs(deltaRms) * 1.45 + Math.abs(nextBright - prevBright) * 0.55;
                     boundaries.push({ octave: o, novelty, deltaRms, nextRms });
                 }
 
                 const avgNovelty = boundaries.reduce((acc, b) => acc + b.novelty, 0) / Math.max(1, boundaries.length);
-                const threshold = Math.max(0.18, avgNovelty * 0.95);
+                const threshold = Math.max(isFromSpectrum ? 0.16 : 0.18, avgNovelty * 0.92);
 
                 const selectedBoundaries = [];
                 for (const b of boundaries) {
@@ -1650,7 +1666,7 @@
                 renderSectionMarkersOnWaveform();
                 updateBeatDisplay();
                 saveCurrentSongStructure(true);
-                showToast(`Rilevate ${state.sections.length + 1} parti musicali automaticamente!`);
+                showToast(`Rilevate ${state.sections.length + 1} parti musicali dallo spettro!`);
             }
 
             btnAutoSections.addEventListener('click', autoDetectSongSections);
